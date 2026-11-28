@@ -1,5 +1,5 @@
 /*
-Dao động ký ảo (Virtual Oscilloscope) v2.0.1
+Dao động ký ảo (Virtual Oscilloscope) v2.1.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -18,7 +18,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 'use strict';
 
-// dsp.js – NSDF + nội suy parabol + trigger sườn lên (không đụng DOM)
+// dsp.js – NSDF + nội suy parabol + trigger theo mức và sườn (không đụng DOM)
 const MIN_RMS = 0.008;            // Ngưỡng im lặng
 const AC_WINDOW = 4096;           // Cửa sổ tự tương quan (mẫu)
 const AC_MAXLAG = 2048;           // Độ trễ tối đa (mẫu); thực tế còn bị giới hạn bởi sampleRate / F_MIN
@@ -27,26 +27,35 @@ const F_MAX = 2500;               // Tần số đo tối đa (Hz)
 const CLARITY_MIN = 0.52;         // Ngưỡng độ rõ tuần hoàn tối thiểu
 const PEAK_RATIO = 0.88;          // Ưu tiên đỉnh cơ bản đầu tiên >= 88% đỉnh cao nhất (tránh nhảy bậc quãng tám)
 
-// ===== 1. Trigger sườn lên tại ngưỡng cắt u = 0 đi lên =====
-function findRisingZeroCrossing(x, span, rms) {
-  // Dùng trễ (hysteresis) chống nhiễu quanh trục u = 0
-  const hyst = Math.max(0.004, 0.15 * rms);
+// ===== 1. Trigger: cắt mức `level` theo sườn lên hoặc sườn xuống =====
+// slope = +1 (sườn lên) hoặc −1 (sườn xuống). level = 0 và sườn lên chính là trigger u = 0 ↑ của v2.0.0.
+// Có trễ (hysteresis) chống nhiễu quanh mức trigger; nội suy tuyến tính dưới mẫu để sóng đứng yên tuyệt đối tại x = 0.
+// first = true: trả về sườn ĐẦU TIÊN trong [from, to) (dùng cho Single); false: sườn CUỐI CÙNG.
+function scanTrigger(x, from, to, level, slope, hyst, first) {
+  const L = slope * level;
   let armed = false;
-  let bestPos = -1;
-  const maxStart = x.length - Math.ceil(span) - 2;
-  if (maxStart < 2) return -1;
-
-  for (let i = 1; i < maxStart; i++) {
-    if (x[i] < -hyst) {
+  let best = -1;
+  for (let i = Math.max(1, Math.floor(from)); i < to; i++) {
+    const v = slope * x[i];
+    if (v < L - hyst) {
       armed = true;
-    } else if (armed && x[i - 1] < 0 && x[i] >= 0) {
-      // Nội suy tuyến tính dưới mẫu để sóng đứng yên tuyệt đối tại x = 0
-      const denom = x[i] - x[i - 1];
-      bestPos = denom !== 0 ? (i - 1 + (-x[i - 1]) / denom) : i;
+    } else if (armed && slope * x[i - 1] < L && v >= L) {
+      const prev = slope * x[i - 1];
+      const denom = v - prev;
+      best = denom !== 0 ? (i - 1 + (L - prev) / denom) : i;
+      if (first) return best;
       armed = false;
     }
   }
-  return bestPos;
+  return best;
+}
+
+// Sườn cuối cùng còn đủ chỗ cho cả khung hình (chế độ Auto và khi Freeze)
+function findTrigger(x, span, rms, level, slope) {
+  const hyst = Math.max(0.004, 0.15 * rms);
+  const maxStart = x.length - Math.ceil(span) - 2;
+  if (maxStart < 2) return -1;
+  return scanTrigger(x, 1, maxStart, level, slope, hyst, false);
 }
 
 function computeRms(x, start, len) {
@@ -252,8 +261,7 @@ const I18N = {
   kPeriod: ['Chu kỳ (T = 1000 / f)', 'Period (T = 1000 / f)'],
   kNote: ['Nốt nhạc gần nhất', 'Nearest note'],
   kCells: ['1 chu kỳ trên lưới', 'One period on the grid'],
-  kTrig: ['Trigger sườn lên (u = 0 ↑)', 'Rising-edge trigger (u = 0 ↑)'],
-  kMan: ['Đo tay A–B', 'Manual A–B'],
+  kTrig: ['Trigger', 'Trigger'],
   lblN: ['Số chu kỳ n giữa A và B', 'Cycles n between A and B'],
   uCells: ['ô ngang', 'divisions'],
   subPar: ['Tính song song theo f', 'Computed from f'],
@@ -266,10 +274,10 @@ const I18N = {
   clWeak: ['Chu kỳ yếu – độ rõ NSDF {p}%', 'Weak periodicity – NSDF clarity {p}%'],
   clOk: ['Đã khóa – độ rõ NSDF {p}%', 'Locked – NSDF clarity {p}%'],
   noteSub: ['{c} cent · chuẩn {f} Hz', '{c} cents · reference {f} Hz'],
-  trLock: ['Đã khóa (u=0 ↑)', 'Locked (u=0 ↑)'],
+  trLock: ['Đã khóa {s}', 'Locked {s}'],
   trFree: ['Tự do', 'Free'],
-  hLock: ['TRIGGER: KHÓA SƯỜN LÊN ↑', 'TRIGGER: LOCKED ↑'],
-  hFrozen: ['TRIGGER: KHÓA (DỪNG HÌNH)', 'TRIGGER: LOCKED (FROZEN)'],
+  hLock: ['TRIGGER: KHÓA {s} · u = {l}', 'TRIGGER: LOCKED {s} · u = {l}'],
+  hFrozen: ['TRIGGER: KHÓA {s} (DỪNG HÌNH)', 'TRIGGER: LOCKED {s} (FROZEN)'],
   hWait: ['TRIGGER: CHỜ TÍN HIỆU', 'TRIGGER: WAITING'],
   hIdle: ['TRIGGER: —', 'TRIGGER: —'],
   hGridIdle: ['{ms} ms/ô · lưới 10×8', '{ms} ms/div · 10×8 grid'],
@@ -277,11 +285,9 @@ const I18N = {
   hSpec: ['Phổ FFT · Δf = {df} Hz', 'FFT spectrum · Δf = {df} Hz'],
   spdSub: ['{spd} mẫu/ô · {sr} Hz · Δt = {dt} ms', '{spd} samples/div · {sr} Hz · Δt = {dt} ms'],
   spdIdle: ['— mẫu/ô', '— samples/div'],
-  manHint: ['Freeze rồi bấm 2 điểm trên đồ thị', 'Freeze, then click two points on the scope'],
-  manSub: ['Δt = {dt} ms · T = Δt/{n} = {T} ms', 'Δt = {dt} ms · T = Δt/{n} = {T} ms'],
   iIdle: ['Chọn nguồn (micro, âm mẫu hoặc file) rồi bấm Thu âm.', 'Choose a source (microphone, test sound or file), then press Record.'],
   iRun: ['Nguồn: {src} · Tần số lấy mẫu thực tế: {sr} Hz · {ms} ms/ô ({spd} mẫu/ô)', 'Source: {src} · Actual sample rate: {sr} Hz · {ms} ms/div ({spd} samples/div)'],
-  iCur: [' · Bấm vào đồ thị để đặt con trỏ A/B.', ' · Click the scope to place cursors A/B.'],
+  iCur: [' · Kéo các vạch con trỏ trên đồ thị (hoặc bấm vào đồ thị để đưa vạch gần nhất tới đó).', ' · Drag the cursor lines on the scope (or click the scope to move the nearest line there).'],
   eFile: ['Trình duyệt chặn micro khi mở trực tiếp file://. Hãy chạy qua localhost hoặc HTTPS (âm mẫu vẫn dùng được).', 'The browser blocks the microphone on file://. Use localhost or HTTPS (test sounds still work).'],
   eStart: ['Không thể khởi động nguồn âm: {m}', 'Cannot start the audio source: {m}'],
   eNoFile: ['Hãy chọn một file âm thanh (.wav/.mp3) trước.', 'Choose an audio file (.wav/.mp3) first.'],
@@ -302,7 +308,7 @@ const I18N = {
   fMeasure: ['Cách đo chu kỳ', 'Period measurement'],
   mAuto: ['Tự động (phần mềm)', 'Automatic (software)'],
   mManual: ['Đo tay (con trỏ A/B)', 'Manual (cursors A/B)'],
-  clManual: ['Đo tay: bấm Tạm dừng rồi bấm 2 điểm A, B trên đồ thị', 'Manual: press Pause, then click two points A, B on the scope'],
+  clManual: ['Đo tay: kéo vạch A, B trên đồ thị (nên bấm Tạm dừng trước)', 'Manual: drag lines A, B on the scope (Pause first is easier)'],
   eNoF: ['Chưa có tần số hợp lệ để ghi.', 'No valid frequency to log yet.'],
   pTest: ['Test · Nguồn âm', 'Test · Sound source'],
   fSource: ['Nguồn', 'Source'],
@@ -352,15 +358,62 @@ const I18N = {
   thDS: ['δ (%)', 'δ (%)'],
   thHand: ['f đo tay (Hz)', 'f manual (Hz)'],
   thDH: ['δ tay (%)', 'δ manual (%)'],
-  lgEmpty: ['Chưa có lần đo nào. Nên đo ít nhất 3 lần cho mỗi nguồn chuẩn.', 'No measurements yet. Take at least 3 per reference source.'],
+  lgEmpty: ['Chưa có lần đo nào. Bấm "Đo tự động" (hoặc "Ghi lần đo" ở chế độ thủ công).', 'No measurements yet. Press "Run automatic" (or "Log measurement" in manual mode).'],
   lgNoRef: ['Nhập tần số chuẩn để tính sai số δ.', 'Enter a reference frequency to compute the error δ.'],
-  lgSum: ['f_tb ({n} lần, f chuẩn = {r} Hz) = {f} Hz · δ = {d}% · {ok}', 'f_avg ({n} runs, f ref = {r} Hz) = {f} Hz · δ = {d}% · {ok}'],
-  lgOk: ['Đạt (≤ 5%)', 'Pass (≤ 5%)'],
-  lgNo: ['Chưa đạt (> 5%)', 'Not yet (> 5%)'],
+  lgSum: ['f_tb ({n} lần, f chuẩn = {r} Hz) = {f}{sd} Hz · δ = {d}% · {ok}', 'f_avg ({n} runs, f ref = {r} Hz) = {f}{sd} Hz · δ = {d}% · {ok}'],
+  lgOk: ['Đạt (≤ {th}%)', 'Pass (≤ {th}%)'],
+  lgNo: ['Chưa đạt (> {th}%)', 'Not yet (> {th}%)'],
   snapTxt: ['f = {f} Hz · T = {T} ms · {c} ô/chu kỳ · {ms} ms/ô · {time}', 'f = {f} Hz · T = {T} ms · {c} div/period · {ms} ms/div · {time}'],
+  // ===== v2.1.0 =====
+  bMenu: ['Điều khiển', 'Controls'],
+  pSettings: ['Giao diện & ngôn ngữ', 'Theme & language'],
+  fLang: ['Ngôn ngữ (bấm để đổi VI / EN)', 'Language (press to switch VI / EN)'],
+  pDrawer: ['Điều khiển', 'Controls'],
+  bClose: ['Đóng', 'Close'],
+  pTrig: ['Trigger', 'Trigger'],
+  fTrigMode: ['Chế độ trigger', 'Trigger mode'],
+  tmAuto: ['Tự động (chạy liên tục)', 'Auto (continuous)'],
+  tmSingle: ['Một lần (Single) – tự dừng', 'Single – stops by itself'],
+  fSlope: ['Sườn', 'Slope'],
+  slRise: ['Sườn lên ↑', 'Rising ↑'],
+  slFall: ['Sườn xuống ↓', 'Falling ↓'],
+  fLevel: ['Mức trigger', 'Trigger level'],
+  hintTrig: ['Single: bấm Sẵn sàng, khi tín hiệu cắt mức trigger đồ thị tự dừng đúng khung đó. Kéo vạch cam trên đồ thị để chỉnh mức.', 'Single: press Arm; when the signal crosses the level the scope freezes on exactly that frame. Drag the orange line on the scope to set the level.'],
+  bArm: ['Sẵn sàng', 'Arm'],
+  bArmed: ['Đang chờ…', 'Waiting…'],
+  bRearm: ['Bắt lại', 'Re-arm'],
+  stArmed: ['Đang chờ trigger (Single)', 'Armed – waiting (Single)'],
+  stCaught: ['Đã bắt trigger – dừng hình', 'Triggered – frozen'],
+  hArmed: ['TRIGGER: SINGLE – ĐANG CHỜ {s}', 'TRIGGER: SINGLE – WAITING {s}'],
+  hCaught: ['TRIGGER: SINGLE – ĐÃ BẮT, DỪNG HÌNH', 'TRIGGER: SINGLE – CAPTURED, FROZEN'],
+  pCur: ['Con trỏ đo', 'Measurement cursors'],
+  cT: ['Con trỏ thời gian A, B (vạch dọc)', 'Time cursors A, B (vertical)'],
+  cU: ['Con trỏ biên độ C, D (vạch ngang)', 'Amplitude cursors C, D (horizontal)'],
+  hintCur: ['Kéo vạch trên đồ thị, hoặc bấm vào chỗ trống để đưa vạch gần nhất tới đó. Bàn phím: chọn đồ thị, phím 1–5 chọn A, B, C, D, mức trigger; mũi tên để dịch (giữ Shift: bước lớn).', 'Drag a line on the scope, or click an empty spot to bring the nearest line there. Keyboard: focus the scope, keys 1–5 pick A, B, C, D, trigger level; arrows move it (hold Shift for big steps).'],
+  kCur: ['Con trỏ đo', 'Cursors'],
+  curSubF: ['1/Δt = {f} Hz', '1/Δt = {f} Hz'],
+  curSubN: ['n = {n} → f = n/Δt = {f} Hz · T = {T} ms', 'n = {n} → f = n/Δt = {f} Hz · T = {T} ms'],
+  curSubU: ['C = {c} · D = {d} · ΔU = {du}', 'C = {c} · D = {d} · ΔU = {du}'],
+  curTxtT: ['Δt = {dt} ms · 1/Δt = {f} Hz', 'Δt = {dt} ms · 1/Δt = {f} Hz'],
+  curTxtN: ['Δt = {dt} ms · n = {n} → f = {f} Hz', 'Δt = {dt} ms · n = {n} → f = {f} Hz'],
+  canvasLbl: ['Đồ thị dao động ký. Phím 1–5 chọn con trỏ, mũi tên để dịch chuyển.', 'Oscilloscope screen. Keys 1–5 pick a cursor, arrow keys move it.'],
+  fLogMode: ['Cách ghi bảng đo', 'How the table is filled'],
+  lmAuto: ['Tự động (máy đo)', 'Automatic (the machine measures)'],
+  lmManual: ['Thủ công (bấm Ghi lần đo)', 'Manual (press Log measurement)'],
+  fRuns: ['Số lần đo tự động', 'Automatic runs'],
+  fThresh: ['Ngưỡng đạt δ (%)', 'Pass threshold δ (%)'],
+  bRun: ['Đo tự động', 'Run automatic'],
+  bRunStop: ['Dừng đo', 'Stop run'],
+  lpRun: ['Đang đo tự động: {g}/{n} lần…', 'Measuring automatically: {g}/{n}…'],
+  lpWait: [' Chờ tín hiệu ổn định.', ' Waiting for a stable signal.'],
+  lpFrozen: ['Đang tạm dừng ({g}/{n}) – bấm Tiếp tục để máy đo tiếp.', 'Paused ({g}/{n}) – press Resume to continue.'],
+  lpDone: ['Xong: đã ghi {g} lần đo.', 'Done: {g} measurements logged.'],
+  lpTimeout: ['Hết thời gian: tín hiệu chưa đủ ổn định (đã ghi {g}/{n} lần).', 'Timeout: the signal was not stable enough ({g}/{n} logged).'],
+  lpStopped: ['Đã dừng ở {g}/{n} lần đo.', 'Stopped at {g}/{n}.'],
+  thClar: ['Độ rõ (%)', 'Clarity (%)'],
   ftLic: [
-    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v2.0.0',
-    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v2.0.0'
+    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v2.1.0',
+    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v2.1.0'
   ]
 };
 
@@ -370,13 +423,13 @@ function t(key, vars) {
   return vars ? text.replace(/\{(\w+)\}/g, (_, n) => (n in vars ? vars[n] : '')) : text;
 }
 
-// scope.js – vẽ lưới 10×8, sóng, 1T, con trỏ (chỉ canvas, không đụng DOM khác)
+// scope.js – vẽ lưới 10×8, sóng, mức trigger, con trỏ đo (chỉ canvas, không đụng DOM khác)
 const COLS = 10;
 const ROWS = 8;
 const canvas = document.getElementById('scope');
 const ctx2d = canvas.getContext('2d');
-let COLOR_BG, COLOR_GRID, COLOR_SUBGRID, COLOR_AXIS, COLOR_WAVE, COLOR_TRIG, COLOR_PERIOD_GUIDE, COLOR_LABEL;
-let FS = 1;
+let COLOR_BG, COLOR_GRID, COLOR_SUBGRID, COLOR_AXIS, COLOR_WAVE, COLOR_TRIG, COLOR_PERIOD_GUIDE, COLOR_LABEL, COLOR_CUR;
+let UNIT = 1;   // điểm ảnh canvas trên mỗi px CSS; mọi kích thước nét/chữ tính theo px CSS rồi nhân UNIT
 
 // Màu canvas lấy từ biến CSS của giao diện đang chọn (Light / Dark / FUMO)
 function readTheme() {
@@ -384,41 +437,64 @@ function readTheme() {
   const v = n => cs.getPropertyValue(n).trim();
   COLOR_BG = v('--cvbg'); COLOR_GRID = v('--cvgrid'); COLOR_SUBGRID = v('--cvsub'); COLOR_AXIS = v('--cvaxis');
   COLOR_WAVE = v('--cvwave'); COLOR_TRIG = v('--cvtrig'); COLOR_PERIOD_GUIDE = v('--cvguide'); COLOR_LABEL = v('--cvlabel');
+  COLOR_CUR = v('--cvcur');
 }
 
+// Canvas bám theo kích thước THẬT trên màn hình × devicePixelRatio (màn hình gập mở ra/gập vào, xoay, thu phóng
+// đều vẽ lại sắc nét). Tỉ lệ khung do CSS quyết định (aspect-ratio), nên đổi kích thước canvas ở đây không gây lặp.
+function fitCanvas() {
+  const r = canvas.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  let w = Math.round(r.width * dpr);
+  let h = Math.round(r.height * dpr);
+  if (w > 2400) { h = Math.round((h * 2400) / w); w = 2400; }   // giới hạn để vẫn mượt trên màn hình rất lớn
+  UNIT = w / r.width;
+  if (canvas.width === w && canvas.height === h) return false;
+  canvas.width = w;
+  canvas.height = h;
+  return true;
+}
+
+const px = n => n * UNIT;
+const font = (n, weight = '') => `${weight}${n * UNIT}px system-ui, sans-serif`;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// Giá trị u có dấu, 3 chữ số có nghĩa (dùng chung cho đồ thị và thẻ đọc số)
+const fmtU = v => (v < 0 ? '\u2212' : '+') + Math.abs(v).toPrecision(3);
+
 function renderIdle(gain, msDiv) {
-  const W = canvas.width;
-  const H = canvas.height;
-  drawGrid(W, H, gain, msDiv);
+  drawGrid(canvas.width, canvas.height, gain, msDiv);
 }
 
 // ===== 3. Vẽ lưới dao động ký 10×8 & đồ thị sóng =====
 function drawGrid(W, H, gain, msDiv) {
-  FS = Math.max(1, W / (canvas.clientWidth || W) / 1.2);   // chữ không bị nhỏ trên màn hình hẹp
   ctx2d.fillStyle = COLOR_BG;
   ctx2d.fillRect(0, 0, W, H);
 
   // Lưới chính 10 cột × 8 hàng
-  ctx2d.lineWidth = 1;
+  const lw = Math.max(1, Math.round(px(1)));
+  const off = lw % 2 ? 0.5 : 0;
+  ctx2d.lineWidth = lw;
   ctx2d.strokeStyle = COLOR_GRID;
   ctx2d.beginPath();
   for (let c = 0; c <= COLS; c++) {
-    const x = Math.round((c * W) / COLS) + 0.5;
+    const x = Math.round((c * W) / COLS) + off;
     ctx2d.moveTo(x, 0);
     ctx2d.lineTo(x, H);
   }
   for (let r = 0; r <= ROWS; r++) {
-    const y = Math.round((r * H) / ROWS) + 0.5;
+    const y = Math.round((r * H) / ROWS) + off;
     ctx2d.moveTo(0, y);
     ctx2d.lineTo(W, y);
   }
   ctx2d.stroke();
 
   // Trục (kiểu dao động ký): trục tung ở mép trái = gốc Trigger, trục hoành ở u = 0
-  const midY = Math.round(H / 2) + 0.5;
-  const axisX = 1.5;
+  const aw = Math.max(2, Math.round(px(2.5)));
+  const midY = Math.round(H / 2);
+  const axisX = aw / 2;
   ctx2d.strokeStyle = COLOR_AXIS;
-  ctx2d.lineWidth = 3;
+  ctx2d.lineWidth = aw;
   ctx2d.beginPath();
   ctx2d.moveTo(0, midY);
   ctx2d.lineTo(W, midY);
@@ -428,40 +504,41 @@ function drawGrid(W, H, gain, msDiv) {
 
   // Vạch chia nhỏ (0.2 ô) dọc hai trục
   ctx2d.strokeStyle = COLOR_SUBGRID;
-  ctx2d.lineWidth = 1;
+  ctx2d.lineWidth = lw;
   ctx2d.beginPath();
   for (let i = 1; i <= COLS * 5; i++) {
-    const x = Math.round((i * W) / (COLS * 5)) + 0.5;
-    ctx2d.moveTo(x, midY - 4);
-    ctx2d.lineTo(x, midY + 4);
+    const x = Math.round((i * W) / (COLS * 5)) + off;
+    ctx2d.moveTo(x, midY - px(4));
+    ctx2d.lineTo(x, midY + px(4));
   }
   for (let j = 0; j <= ROWS * 5; j++) {
-    const y = Math.round((j * H) / (ROWS * 5)) + 0.5;
-    ctx2d.moveTo(axisX - 4, y);
-    ctx2d.lineTo(axisX + 4, y);
+    const y = Math.round((j * H) / (ROWS * 5)) + off;
+    ctx2d.moveTo(axisX - px(4), y);
+    ctx2d.lineTo(axisX + px(4), y);
   }
   ctx2d.stroke();
 
-  // Nhãn số ô (1..10) dưới trục hoành; nhãn biên độ u tại 1/4 và 3/4 chiều cao
+  // Nhãn số ô (ms) dưới trục hoành; nhãn biên độ u tại 1/4 và 3/4 chiều cao
   ctx2d.fillStyle = COLOR_LABEL;
-  ctx2d.font = `${15 * FS}px system-ui, sans-serif`;
+  ctx2d.font = font(12.5);
+  const labY = midY + px(6 + 12.5);
   for (let c = 1; c <= COLS; c++) {
     const x = (c * W) / COLS;
     ctx2d.textAlign = c === COLS ? 'right' : 'center';
-    ctx2d.fillText(String(Number((c * msDiv).toFixed(1))), c === COLS ? x - 6 : x, midY + 6 + 15 * FS);
+    ctx2d.fillText(String(Number((c * msDiv).toFixed(1))), c === COLS ? x - px(6) : x, labY);
   }
   ctx2d.textAlign = 'left';
-  ctx2d.fillText('0', 8, midY + 6 + 15 * FS);
+  ctx2d.fillText('0', px(8), labY);
   ctx2d.textAlign = 'right';
-  ctx2d.fillText('t (ms)', W - 6, midY - 8 * FS);
+  ctx2d.fillText('t (ms)', W - px(6), midY - px(8));
   ctx2d.textAlign = 'left';
   const uq = (0.5 / gain).toPrecision(2);
-  ctx2d.fillText('u = +' + uq, 8, H / 4 - 6);
-  ctx2d.fillText('u = \u2212' + uq, 8, (3 * H) / 4 + 4 + 15 * FS);
+  ctx2d.fillText('u = +' + uq, px(8), H / 4 - px(6));
+  ctx2d.fillText('u = \u2212' + uq, px(8), (3 * H) / 4 + px(4 + 12.5));
 }
 
 let dcBuf = null;
-// Bỏ thành phần một chiều (DC) của micro để trigger u = 0 và đường vẽ không bị lệch khỏi trục
+// Bỏ thành phần một chiều (DC) của micro để trigger và đường vẽ không bị lệch khỏi trục
 function removeDc(x) {
   if (!dcBuf || dcBuf.length !== x.length) dcBuf = new Float32Array(x.length);
   let m = 0;
@@ -471,7 +548,112 @@ function removeDc(x) {
   return dcBuf;
 }
 
-function renderScope({ x, sr, res, msDiv, gain, cursors, nCyc }) {
+// Vạch mức trigger (đứt nét, màu cam) + mũi tên chỉ sườn lên/xuống ở mép trái
+function drawLevel(W, H, gain, trig) {
+  const pad = px(10);
+  const y = clamp(H / 2 - trig.level * gain * (H / 2), pad, H - pad);
+  ctx2d.save();
+  ctx2d.strokeStyle = ctx2d.fillStyle = COLOR_TRIG;
+  ctx2d.lineWidth = Math.max(1.5, px(1.5));
+  ctx2d.setLineDash([px(2), px(5)]);
+  ctx2d.beginPath();
+  ctx2d.moveTo(0, y);
+  ctx2d.lineTo(W, y);
+  ctx2d.stroke();
+  ctx2d.setLineDash([]);
+  const s = px(8), x0 = px(16), d = trig.slope > 0 ? -1 : 1;   // đỉnh tam giác hướng lên (sườn lên) hoặc xuống
+  ctx2d.beginPath();
+  ctx2d.moveTo(x0, y + d * s);
+  ctx2d.lineTo(x0 - s * 0.8, y - d * s * 0.6);
+  ctx2d.lineTo(x0 + s * 0.8, y - d * s * 0.6);
+  ctx2d.closePath();
+  ctx2d.fill();
+  ctx2d.font = font(12.5, '600 ');
+  ctx2d.textAlign = 'left';
+  ctx2d.fillText('u = ' + fmtU(trig.level), px(30), y < px(30) ? y + px(18) : y - px(8));   // sát mũi tên bên trái, không đè nhãn "t (ms)" bên phải
+  ctx2d.restore();
+}
+
+// Nhãn chữ có nền màu con trỏ để đọc được cả khi nằm đè lên đường sóng
+function tag(txt, x, y, active) {
+  ctx2d.font = font(13, '700 ');
+  const w = ctx2d.measureText(txt).width + px(10);
+  const h = px(20);
+  const tx = clamp(x, px(2), canvas.width - w - px(2));
+  const ty = clamp(y, px(2), canvas.height - h - px(2));
+  ctx2d.fillStyle = COLOR_CUR;
+  ctx2d.fillRect(tx, ty, w, h);
+  if (active) {
+    ctx2d.strokeStyle = COLOR_BG;
+    ctx2d.lineWidth = Math.max(1, px(1.5));
+    ctx2d.strokeRect(tx + px(1.5), ty + px(1.5), w - px(3), h - px(3));
+  }
+  ctx2d.fillStyle = COLOR_BG;
+  ctx2d.textBaseline = 'middle';
+  ctx2d.textAlign = 'left';
+  ctx2d.fillText(txt, tx + px(5), ty + h / 2);
+  ctx2d.textBaseline = 'alphabetic';
+}
+
+// Con trỏ thời gian A, B (vạch dọc) và con trỏ biên độ C, D (vạch ngang), kèm khung đọc số ở góc dưới trái
+function drawCursors(W, H, gain, msDiv, cur, nCyc, manual) {
+  const lw = Math.max(1.5, px(1.5));
+  const line = (id, x1, y1, x2, y2) => {
+    const on = cur.active === id;
+    ctx2d.setLineDash(on ? [] : [px(6), px(4)]);
+    ctx2d.lineWidth = on ? lw * 1.7 : lw;
+    ctx2d.strokeStyle = COLOR_CUR;
+    ctx2d.beginPath();
+    ctx2d.moveTo(x1, y1);
+    ctx2d.lineTo(x2, y2);
+    ctx2d.stroke();
+  };
+  ctx2d.save();
+  const lines = [];
+  if (cur.tOn) {
+    const xa = (cur.A / COLS) * W, xb = (cur.B / COLS) * W;
+    ctx2d.globalAlpha = 0.09;                       // dải mờ giữa A và B cho dễ thấy khoảng Δt
+    ctx2d.fillStyle = COLOR_CUR;
+    ctx2d.fillRect(Math.min(xa, xb), px(40), Math.abs(xb - xa), H - px(48));
+    ctx2d.globalAlpha = 1;
+    [['A', xa], ['B', xb]].forEach(([id, x]) => {
+      const xs = Math.round(x) + 0.5;
+      line(id, xs, px(40), xs, H - px(8));
+      tag(id, xs + px(4), px(46), cur.active === id);
+    });
+    const dt = Math.abs(cur.B - cur.A) * msDiv;
+    if (dt > 0) {
+      lines.push(manual
+        ? t('curTxtN', { dt: dt.toFixed(2), n: nCyc, f: ((1000 * nCyc) / dt).toFixed(1) })
+        : t('curTxtT', { dt: dt.toFixed(2), f: (1000 / dt).toFixed(1) }));
+    }
+  }
+  if (cur.uOn) {
+    [['C', cur.C], ['D', cur.D]].forEach(([id, v]) => {
+      const ys = Math.round(H / 2 - v * (H / 2)) + 0.5;
+      line(id, px(8), ys, W - px(8), ys);
+      tag(id, W - px(34), ys - px(24), cur.active === id);
+    });
+    lines.push(t('curSubU', { c: fmtU(cur.C / gain), d: fmtU(cur.D / gain), du: (Math.abs(cur.C - cur.D) / gain).toPrecision(3) }));
+  }
+  ctx2d.setLineDash([]);
+  ctx2d.font = font(13, '600 ');
+  const lh = px(20);
+  lines.forEach((txt, i) => {
+    const y = H - px(10) - lh * (lines.length - i);
+    ctx2d.globalAlpha = 0.85;
+    ctx2d.fillStyle = COLOR_BG;
+    ctx2d.fillRect(px(8), y, ctx2d.measureText(txt).width + px(12), lh);
+    ctx2d.globalAlpha = 1;
+    ctx2d.fillStyle = COLOR_CUR;
+    ctx2d.textAlign = 'left';
+    ctx2d.textBaseline = 'middle';
+    ctx2d.fillText(txt, px(14), y + lh / 2);
+  });
+  ctx2d.restore();
+}
+
+function renderScope({ x, sr, res, msDiv, gain, trig, cur, nCyc, manual }) {
   x = removeDc(x);
   const W = canvas.width;
   const H = canvas.height;
@@ -484,15 +666,18 @@ function renderScope({ x, sr, res, msDiv, gain, cursors, nCyc }) {
   drawGrid(W, H, gain, msDiv);
 
   const rmsNow = computeRms(x, x.length - totalSamples, totalSamples);
-  const trigPos = findRisingZeroCrossing(x, totalSamples, rmsNow);
+  // Single đã bắt: dùng đúng điểm trigger đã ghi lại; còn lại thì tìm sườn cuối cùng còn đủ chỗ cho cả khung
+  const trigPos = trig.fixed >= 0 ? trig.fixed : findTrigger(x, totalSamples, rmsNow, trig.level, trig.slope);
   const startIdx = trigPos >= 0 ? trigPos : Math.max(0, x.length - totalSamples - 2);
   const locked = trigPos >= 0;
 
-  // Đánh dấu điểm bắt đầu Trigger tại cạnh trái (x = 0, u = 0)
+  if (trig.show) drawLevel(W, H, gain, trig);
+
+  // Đánh dấu điểm bắt đầu Trigger tại cạnh trái (x = 0, u = mức trigger)
   if (locked) {
     ctx2d.fillStyle = COLOR_TRIG;
     ctx2d.beginPath();
-    ctx2d.arc(5, H / 2, 4.5, 0, Math.PI * 2);
+    ctx2d.arc(px(5), clamp(H / 2 - trig.level * gain * (H / 2), px(10), H - px(10)), px(4.5), 0, Math.PI * 2);
     ctx2d.fill();
   }
 
@@ -501,67 +686,46 @@ function renderScope({ x, sr, res, msDiv, gain, cursors, nCyc }) {
     const T_ms = 1000 / res.f;
     const cells = T_ms / msDiv;
     const xT = (cells / COLS) * W;
-    if (xT > 8 && xT < W) {
+    if (xT > px(8) && xT < W) {
       ctx2d.save();
       ctx2d.strokeStyle = COLOR_PERIOD_GUIDE;
-      ctx2d.setLineDash([6, 4]);
-      ctx2d.lineWidth = 1.5;
+      ctx2d.setLineDash([px(6), px(4)]);
+      ctx2d.lineWidth = Math.max(1.5, px(1.5));
       ctx2d.beginPath();
-      ctx2d.moveTo(xT, 44);
-      ctx2d.lineTo(xT, H - 16);
+      ctx2d.moveTo(xT, px(40));
+      ctx2d.lineTo(xT, H - px(14));
       ctx2d.stroke();
 
       // Nhãn đặt sát đáy để không đè lên HUD ở góc trên
       const label = `1T = ${cells.toFixed(2)} ${t('cellUnit')}`;
       ctx2d.fillStyle = COLOR_TRIG;
-      ctx2d.font = `${16 * FS}px system-ui, sans-serif`;
+      ctx2d.font = font(13);
       const tw = ctx2d.measureText(label).width;
-      const tx = xT + 8 + tw > W ? xT - 8 - tw : xT + 8;
-      ctx2d.fillText(label, tx, H - 24);
+      const tx = xT + px(8) + tw > W ? xT - px(8) - tw : xT + px(8);
+      ctx2d.fillText(label, tx, H - px(20));
       ctx2d.restore();
     }
   }
 
-  // Vẽ đường biểu diễn dao động âm thanh (nội suy tuyến tính mượt)
+  // Vẽ đường biểu diễn dao động âm thanh (nội suy tuyến tính mượt); dừng khi hết mẫu đã thu
   ctx2d.strokeStyle = COLOR_WAVE;
-  ctx2d.lineWidth = 2.2;
+  ctx2d.lineWidth = Math.max(2, px(2.2));
   ctx2d.lineJoin = 'round';
   ctx2d.beginPath();
-
   const maxIdx = x.length - 2;
-  for (let px = 0; px < W; px++) {
-    const pos = startIdx + (px / (W - 1)) * totalSamples;
-    const i = Math.max(0, Math.min(maxIdx, Math.floor(pos)));
-    const frac = Math.max(0, Math.min(1, pos - i));
+  let started = false;
+  for (let p = 0; p < W; p++) {
+    const pos = startIdx + (p / (W - 1)) * totalSamples;
+    if (pos > maxIdx) break;
+    const i = Math.max(0, Math.floor(pos));
+    const frac = clamp(pos - i, 0, 1);
     const sampleVal = x[i] + (x[i + 1] - x[i]) * frac;
     const y = H / 2 - sampleVal * gain * (H / 2);
-    if (px === 0) ctx2d.moveTo(px, y);
-    else ctx2d.lineTo(px, y);
+    if (!started) { ctx2d.moveTo(p, y); started = true; } else ctx2d.lineTo(p, y);
   }
   ctx2d.stroke();
 
-  // Con trỏ A/B khi Freeze: đọc Δ theo ô, ms và tần số tương ứng
-  if (cursors && cursors.length) {
-    ctx2d.save();
-    ctx2d.setLineDash([3, 4]);
-    ctx2d.strokeStyle = ctx2d.fillStyle = COLOR_LABEL;
-    ctx2d.lineWidth = 1.5;
-    ctx2d.font = `${16 * FS}px system-ui, sans-serif`;
-    cursors.forEach((cx, i) => {
-      ctx2d.beginPath();
-      ctx2d.moveTo(cx, 40);
-      ctx2d.lineTo(cx, H - 40);
-      ctx2d.stroke();
-      ctx2d.fillText(i ? 'B' : 'A', cx + 4, 60);
-    });
-    if (cursors.length === 2) {
-      const dt = (Math.abs(cursors[1] - cursors[0]) / W) * COLS * msDiv;
-      const n = Math.max(1, nCyc || 1);
-      const txt = `Δt = ${dt.toFixed(2)} ms · n = ${n} → f = ${dt > 0 ? ((1000 * n) / dt).toFixed(1) : '—'} Hz`;
-      ctx2d.fillText(txt, 14, H - 52);
-    }
-    ctx2d.restore();
-  }
+  if (cur.tOn || cur.uOn) drawCursors(W, H, gain, msDiv, cur, nCyc, manual);
   return { samplesPerDiv, locked };
 }
 
@@ -569,7 +733,6 @@ function renderScope({ x, sr, res, msDiv, gain, cursors, nCyc }) {
 function renderSpectrum({ spec, sr, res }) {
   const W = canvas.width;
   const H = canvas.height;
-  FS = Math.max(1, W / (canvas.clientWidth || W) / 1.2);
   ctx2d.fillStyle = COLOR_BG;
   ctx2d.fillRect(0, 0, W, H);
   const nb = spec.length;
@@ -583,12 +746,12 @@ function renderSpectrum({ spec, sr, res }) {
     mag[k] = Math.pow(10, spec[k] / 20);
     if (mag[k] > mx) mx = mag[k];
   }
-  const top = 40 + 30 * FS;
-  const bot = H - 38 * FS;
+  const top = px(44);
+  const bot = H - px(40);
   const plotH = bot - top;
   const step = [50, 100, 200, 250, 500, 1000, 2000].find(s => fMax / s <= 10) || 2000;
 
-  ctx2d.lineWidth = 1;
+  ctx2d.lineWidth = Math.max(1, Math.round(px(1)));
   ctx2d.strokeStyle = COLOR_GRID;
   ctx2d.beginPath();
   for (let f = 0; f <= fMax; f += step) {
@@ -603,22 +766,23 @@ function renderSpectrum({ spec, sr, res }) {
   }
   ctx2d.stroke();
 
+  const aw = Math.max(2, Math.round(px(2.5)));
   ctx2d.strokeStyle = COLOR_AXIS;
-  ctx2d.lineWidth = 3;
+  ctx2d.lineWidth = aw;
   ctx2d.beginPath();
-  ctx2d.moveTo(1.5, top - 10);
-  ctx2d.lineTo(1.5, bot);
+  ctx2d.moveTo(aw / 2, top - px(10));
+  ctx2d.lineTo(aw / 2, bot);
   ctx2d.lineTo(W, bot);
   ctx2d.stroke();
 
   ctx2d.fillStyle = COLOR_LABEL;
-  ctx2d.font = `${14 * FS}px system-ui, sans-serif`;
+  ctx2d.font = font(12);
   ctx2d.textAlign = 'center';
-  for (let f = step; f < fMax; f += step) ctx2d.fillText(String(f), (f / fMax) * W, bot + 16 * FS);
+  for (let f = step; f < fMax; f += step) ctx2d.fillText(String(f), (f / fMax) * W, bot + px(16));
   ctx2d.textAlign = 'right';
-  ctx2d.fillText('f (Hz)', W - 6, bot + 32 * FS);
+  ctx2d.fillText('f (Hz)', W - px(6), bot + px(32));
   ctx2d.textAlign = 'left';
-  ctx2d.fillText('A', 8, top + 14 * FS);
+  ctx2d.fillText('A', px(8), top + px(14));
 
   ctx2d.beginPath();
   for (let k = 0; k <= kMax; k++) {
@@ -628,7 +792,7 @@ function renderSpectrum({ spec, sr, res }) {
     else ctx2d.lineTo(x, y);
   }
   ctx2d.strokeStyle = COLOR_WAVE;
-  ctx2d.lineWidth = 2;
+  ctx2d.lineWidth = Math.max(2, px(2));
   ctx2d.lineJoin = 'round';
   ctx2d.stroke();
   ctx2d.lineTo(W, bot);
@@ -640,10 +804,10 @@ function renderSpectrum({ spec, sr, res }) {
 
   if (f0) {
     ctx2d.save();
-    ctx2d.setLineDash([6, 4]);
+    ctx2d.setLineDash([px(6), px(4)]);
     ctx2d.strokeStyle = ctx2d.fillStyle = COLOR_TRIG;
-    ctx2d.lineWidth = 1.5;
-    ctx2d.font = `${15 * FS}px system-ui, sans-serif`;
+    ctx2d.lineWidth = Math.max(1.5, px(1.5));
+    ctx2d.font = font(12.5);
     ctx2d.textAlign = 'center';
     for (let h = 1; h * f0 <= fMax; h++) {
       const x = ((h * f0) / fMax) * W;
@@ -651,7 +815,7 @@ function renderSpectrum({ spec, sr, res }) {
       ctx2d.moveTo(x, top);
       ctx2d.lineTo(x, bot);
       ctx2d.stroke();
-      ctx2d.fillText(h === 1 ? 'f₀' : h + 'f₀', x, top - 4);
+      ctx2d.fillText(h === 1 ? 'f₀' : h + 'f₀', x, top - px(4));
     }
     ctx2d.restore();
   }
@@ -662,12 +826,20 @@ function renderSpectrum({ spec, sr, res }) {
 const FFT_SIZE = 32768;      // ~0.68 s ở 48 kHz, đủ cho 20 ms/ô × 10 ô
 const FREQ_EVERY_MS = 90;
 const MAX_LOG = 30;
+const AUTO_GAP_MS = 400;         // khoảng cách giữa hai lần máy tự ghi (> 90 ms nên mỗi lần là một phép đo mới)
+const AUTO_TIMEOUT_MS = 20000;   // quá thời gian này mà chưa đủ số lần thì dừng và báo
+const SINGLE_GUARD = 256;        // bỏ qua ~5 ms đầu sau khi bấm Sẵn sàng để chắc chắn không bắt nhầm sườn trước đó
 const $ = id => document.getElementById(id);
 
 let audioCtx = null, analyser = null, spkGain = null, synth = null, stream = null;
-let rafId = 0, buf = null, specBuf = null, frozen = null, lastRes, lastMan = null, lastFreqTime = 0, cursors = [];
+let rafId = 0, buf = null, specBuf = null, frozen = null, lastRes, lastMan = null, lastFreqTime = 0, lastLoopT = 0;
 let autoG = 4, starting = false, fileData = null, fileName = '', refTouched = false;
 let runKind = '', eggSrc = null, eggTimer = 0, eggVol = null, seeking = false;   // runKind: nguồn đang chạy ('none' = chỉ có tiếng Fumo)
+let trigLevel = 0, trigSlope = 'rise';          // mức trigger (đơn vị u, 0 = như v2.0.0) và sườn
+let armed = false, armT = 0;                    // Single: đang chờ trigger; armT = audioCtx.currentTime lúc bấm Sẵn sàng
+let lastGain = 4, curTUser = false, drag = null, wakeLock = null;
+let autoRun = null, lastRun = null;             // đo tự động: đang chạy / kết quả lần chạy gần nhất
+const cur = { A: 2, B: 6, C: 0.5, D: -0.5, active: 'A' };   // A, B: vị trí theo ô (0–10); C, D: tỉ lệ nửa chiều cao (−1…+1)
 const logRows = [];
 
 const pitch = () => Number($('pitch').value);
@@ -711,16 +883,24 @@ function buildPitch() {
   if (sel.value !== keep) sel.value = '440.00';
 }
 
-// Độ khuếch đại tự động: đỉnh sóng (đã bỏ DC) trong phần đang hiển thị chiếm ~80% nửa chiều cao
-function autoTarget(x, sr, md) {
+// Độ khuếch đại tự động: đỉnh sóng (đã bỏ DC) trong phần đang hiển thị chiếm ~80% nửa chiều cao.
+// from >= 0: khung bắt đầu từ điểm trigger đã ghi (Single); ngược lại lấy phần mới nhất của bộ đệm.
+function autoTarget(x, sr, md, from) {
   const n = Math.min(x.length, Math.round((sr * md * COLS) / 1000) + 2);
+  const a = from >= 0 ? Math.min(Math.floor(from), x.length - n) : x.length - n;
   let mean = 0;
-  for (let i = x.length - n; i < x.length; i++) mean += x[i];
+  for (let i = a; i < a + n; i++) mean += x[i];
   mean /= n;
   let pk = 0;
-  for (let i = x.length - n; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i] - mean));
+  for (let i = a; i < a + n; i++) pk = Math.max(pk, Math.abs(x[i] - mean));
   return pk < 0.002 ? null : Math.min(50, Math.max(0.5, 0.8 / pk));
 }
+
+// ===== Trạng thái giao diện suy ra từ các ô chọn =====
+const isSingle = () => $('trigMode').value === 'single';
+const isManual = () => $('measure').value === 'manual';
+const timeCursorsOn = () => isManual() || $('curT').checked;   // Đo tay luôn dùng con trỏ A, B
+const levelVisible = () => isSingle() || trigLevel !== 0;
 
 function refresh() {
   const running = Boolean(audioCtx);
@@ -729,53 +909,68 @@ function refresh() {
   const x = frozen ? frozen.data : buf;
   const sr = running ? (frozen ? frozen.sr : audioCtx.sampleRate) : 0;
   const auto = $('autoGain').checked;
+  const fixedPos = frozen && frozen.trigPos != null ? frozen.trigPos : -1;
   let g = Number($('gain').value);
   if (running && auto) {
-    const tg = autoTarget(x, sr, md);
+    const tg = autoTarget(x, sr, md, fixedPos);
     if (tg !== null) autoG = frozen ? tg : autoG + (tg - autoG) * 0.25;   // Freeze: giá trị cố định, không trôi
     g = autoG;
   }
+  lastGain = g;
   $('gain').disabled = auto;
   $('gainVal').textContent = g.toFixed(1) + '×' + (auto ? t('autoTag') : '');
   const nCyc = Math.max(1, Math.round(Number($('nCyc').value) || 1));
-  const manual = $('measure').value === 'manual';
+  const manual = isManual();
+  const single = isSingle();
+  const tOn = running && !spec && timeCursorsOn();
+  const uOn = running && !spec && $('curU').checked;
+  const slopeSym = trigSlope === 'fall' ? '↓' : '↑';
+  $('trigLevelVal').textContent = 'u = ' + fmtU(trigLevel);
+  canvas.style.touchAction = running && !spec && (tOn || uOn || levelVisible()) ? 'none' : '';   // kéo vạch bằng ngón tay không bị cuộn trang
 
+  const trig = { level: trigLevel, slope: trigSlope === 'fall' ? -1 : 1, fixed: fixedPos, show: levelVisible() };
   let info = null;
   if (running && spec) info = renderSpectrum({ spec: frozen ? frozen.spec : specBuf, sr, res: lastRes });
-  else if (running) info = renderScope({ x, sr, res: manual ? null : lastRes, msDiv: md, gain: g, cursors: frozen && manual ? cursors : [], nCyc })   // đo tay: ẩn vạch 1T để học sinh tự đo;
+  else if (running) info = renderScope({ x, sr, res: manual ? null : lastRes, msDiv: md, gain: g, trig, nCyc, manual, cur: { tOn, uOn, A: cur.A, B: cur.B, C: cur.C, D: cur.D, active: cur.active } });   // đo tay: ẩn vạch 1T để học sinh tự đo
   else renderIdle(g, md);
 
   // Trạng thái đồng bộ ở mọi nơi: pill, nút, HUD, thẻ đo
-  const mode = !running ? 'idle' : frozen ? 'freeze' : 'run';
-  $('statusDot').className = 'dot ' + (mode === 'idle' ? '' : mode);
-  $('statusText').textContent = t({ idle: 'stReady', run: 'stRun', freeze: 'stFreeze' }[mode]);
+  const caught = Boolean(frozen && frozen.single);
+  const mode = !running ? 'idle' : caught ? 'caught' : frozen ? 'freeze' : armed ? 'armed' : 'run';
+  $('statusDot').className = 'dot ' + ({ idle: '', run: 'run', freeze: 'freeze', caught: 'freeze', armed: 'armed' }[mode]);
+  $('statusText').textContent = t({ idle: 'stReady', run: 'stRun', freeze: 'stFreeze', caught: 'stCaught', armed: 'stArmed' }[mode]);
   $('btn').classList.toggle('on', running);
   $('btnLbl').textContent = t(running ? 'bStop' : 'bRec');
   $('freeze').disabled = !running;
   $('freeze').classList.toggle('freeze-on', Boolean(frozen));
   $('freezeLbl').textContent = t(frozen ? 'bResume' : 'bPause');
+  $('arm').hidden = !single;
+  $('arm').disabled = !running;
+  $('arm').classList.toggle('armed', armed);
+  $('armLbl').textContent = t(armed ? 'bArmed' : caught ? 'bRearm' : 'bArm');
   document.querySelector('.scope-wrap').classList.toggle('is-frozen', Boolean(frozen));
 
-  // Đo tay: khoảng cách A–B chia cho số chu kỳ n → T, f (chỉ ở chế độ "Đo tay")
+  // Con trỏ thời gian: Δt = |B − A| × ms/ô. Đo tay: chia cho số chu kỳ n → T, f = n/Δt
   lastMan = null;
-  if (manual && frozen && !spec && cursors.length === 2) {
-    const dt = (Math.abs(cursors[1] - cursors[0]) / canvas.width) * COLS * md;
-    if (dt > 0) lastMan = { dt, T: dt / nCyc, f: (1000 * nCyc) / dt };
-  }
+  const dtc = tOn ? Math.abs(cur.B - cur.A) * md : 0;
+  if (manual && tOn && dtc > 0) lastMan = { dt: dtc, T: dtc / nCyc, f: (1000 * nCyc) / dtc };
   const fAuto = lastRes && lastRes.f ? lastRes.f : 0;
   const f = manual ? (lastMan ? lastMan.f : 0) : fAuto;   // số hiển thị chính theo cách đo đã chọn
   const T = f ? 1000 / f : 0;
   const spd = running ? (sr * md) / 1000 : 0;
-  $('manCard').hidden = !manual;
   if (spec && info) {
     $('hudScale').textContent = t('hSpec', { df: info.df.toFixed(2) });
     $('hudTrig').textContent = fAuto ? `f₀ = ${fAuto.toFixed(1)} Hz` : 'FFT';
   } else {
     $('hudScale').textContent = running ? t('hGrid', { ms: md, spd: spd.toFixed(1), g: g.toFixed(1) }) : t('hGridIdle', { ms: md });
-    $('hudTrig').textContent = !info ? t('hIdle') : info.locked ? t(frozen ? 'hFrozen' : 'hLock') : t('hWait');
+    $('hudTrig').textContent = !info ? t('hIdle')
+      : armed ? t('hArmed', { s: slopeSym })
+      : caught ? t('hCaught')
+      : info.locked ? t(frozen ? 'hFrozen' : 'hLock', { s: slopeSym, l: fmtU(trigLevel) })
+      : t('hWait');
   }
   $('hudTrig').classList.toggle('frozen', Boolean(frozen));
-  $('trig').textContent = info && !spec ? t(info.locked ? 'trLock' : 'trFree') : '—';
+  $('trig').textContent = info && !spec ? t(info.locked ? 'trLock' : 'trFree', { s: slopeSym }) : '—';
   $('samplesPerDiv').textContent = running ? t('spdSub', { spd: spd.toFixed(1), sr, dt: (1000 / sr).toFixed(4) }) : t('spdIdle');
 
   $('freq').textContent = f ? f.toFixed(1) : '—';
@@ -786,8 +981,14 @@ function refresh() {
   $('noteName').textContent = ni ? ni.name : '—';
   $('noteSub').textContent = ni ? t('noteSub', { c: (Math.round(ni.cents) > 0 ? '+' : '') + (Math.round(ni.cents) || 0), f: ni.hz.toFixed(2) }) : '—';
 
-  $('manF').textContent = lastMan ? lastMan.f.toFixed(1) : '—';
-  $('manSub').textContent = lastMan ? t('manSub', { dt: lastMan.dt.toFixed(2), n: nCyc, T: lastMan.T.toFixed(3) }) : t('manHint');
+  // Thẻ "Con trỏ đo": Δt, tần số suy ra và ΔU
+  $('curCard').hidden = !(tOn || uOn);
+  $('nRow').hidden = !manual;
+  $('curDt').textContent = dtc > 0 ? dtc.toFixed(2) : '—';
+  $('curSub1').textContent = !tOn || dtc <= 0 ? ''
+    : manual ? t('curSubN', { n: nCyc, f: lastMan.f.toFixed(1), T: lastMan.T.toFixed(3) })
+    : t('curSubF', { f: (1000 / dtc).toFixed(1) });
+  $('curSub2').textContent = uOn ? t('curSubU', { c: fmtU(cur.C / g), d: fmtU(cur.D / g), du: (Math.abs(cur.C - cur.D) / g).toPrecision(3) }) : '';
 
   // Độ tin cậy của phép đo
   let st = ['idle', t('clIdle')];
@@ -803,20 +1004,75 @@ function refresh() {
   $('clarityInfo').dataset.state = st[0];
 
   $('info').textContent = running
-    ? t('iRun', { src: srcLabel(), sr, ms: md, spd: spd.toFixed(1) }) + (frozen && !spec && manual ? t('iCur') : '')
+    ? t('iRun', { src: srcLabel(), sr, ms: md, spd: spd.toFixed(1) }) + (!spec && (tOn || uOn) ? t('iCur') : '')
     : t('iIdle');
+  updateRunUI();
   updatePlayer();
+}
+
+// ===== Single: chờ sườn cắt mức trigger rồi tự dừng đúng khung đó =====
+// Chỉ xét các sườn xảy ra SAU lúc bấm Sẵn sàng và còn đủ mẫu phía sau để vẽ trọn một khung (giống "post-trigger"),
+// nên đồ thị dừng chậm hơn sự kiện tối đa một bề rộng màn hình (≤ 10 × ms/ô).
+function checkSingle() {
+  const sr = audioCtx.sampleRate;
+  const md = Number($('scale').value);
+  const x = removeDc(buf);
+  const total = Math.min((sr * md * COLS) / 1000, x.length - 3);
+  const elapsed = Math.min(x.length - 3, Math.floor((audioCtx.currentTime - armT) * sr) - SINGLE_GUARD);
+  const from = x.length - elapsed;
+  const to = x.length - Math.ceil(total) - 2;
+  if (elapsed <= 0 || to - from < 2) return;
+  const hyst = Math.max(0.004, 0.1 * Math.abs(trigLevel));
+  const slope = trigSlope === 'fall' ? -1 : 1;
+  const pos = scanTrigger(x, from, to, trigLevel, slope, hyst, true);
+  if (pos >= 0) captureSingle(pos);
+}
+
+function captureSingle(pos) {
+  const d = new Float32Array(buf);   // bản sao đúng khung đã quét nên vị trí pos còn nguyên giá trị
+  const sp = new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatFrequencyData(sp);
+  frozen = { data: d, sr: audioCtx.sampleRate, spec: sp, trigPos: pos, single: true };
+  armed = false;
+  lastRes = estimateFundamental(d, frozen.sr);
+  try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { /* không hỗ trợ */ }
+}
+
+function onArm() {
+  if (!audioCtx) return;
+  if (armed) {
+    armed = false;
+  } else {
+    if (frozen) { frozen = null; lastFreqTime = 0; }
+    armed = true;
+    armT = audioCtx.currentTime;
+  }
+  refresh();
+}
+
+function setLevel(v) {
+  trigLevel = Math.round(clamp(v, -1, 1) * 1000) / 1000;
+  $('trigLevel').value = String(Math.round(trigLevel * 1000) / 10);
+  if (frozen) frozen.trigPos = null;   // đổi mức/sườn thì tìm lại điểm trigger trên khung đã dừng để hình luôn khớp vạch
 }
 
 function loop(now) {
   rafId = requestAnimationFrame(loop);
-  if (frozen) { updatePlayer(); return; }   // đang Freeze đồ thị nhưng nhạc vẫn chạy: cập nhật thanh tua
+  const dtf = lastLoopT ? now - lastLoopT : 0;
+  lastLoopT = now;
+  if (frozen) {   // đang Freeze đồ thị nhưng nhạc vẫn chạy: cập nhật thanh tua; đo tự động tạm dừng (không tính thời gian chờ)
+    if (autoRun) { autoRun.t0 += dtf; autoRun.next += dtf; }
+    updatePlayer();
+    return;
+  }
   analyser.getFloatTimeDomainData(buf);
   if ($('view').value === 'spec') analyser.getFloatFrequencyData(specBuf);
   if (now - lastFreqTime >= FREQ_EVERY_MS) {
     lastFreqTime = now;
     lastRes = estimateFundamental(buf, audioCtx.sampleRate);
   }
+  if (armed) checkSingle();
+  if (autoRun && !frozen) stepAuto(now);
   refresh();
 }
 
@@ -824,6 +1080,8 @@ function loop(now) {
 function stop() {
   cancelAnimationFrame(rafId);
   rafId = 0;
+  lastLoopT = 0;
+  if (autoRun) endAuto('lpStopped');
   if (synth) { synth.stop(); synth = null; }
   if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; }
   if (audioCtx) { audioCtx.close(); audioCtx = null; }
@@ -833,9 +1091,25 @@ function stop() {
   clearTimeout(eggTimer);
   runKind = '';
   frozen = null;
+  armed = false;
   lastRes = undefined;
-  cursors = [];
+  drag = null;
+  setWake(false);
   refresh();
+}
+
+// Giữ màn hình sáng khi đang đo (màn hình điện thoại/máy gập không tự tắt giữa lúc thí nghiệm)
+async function setWake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      const w = wakeLock;
+      wakeLock = null;
+      await w.release();
+    }
+  } catch (e) { wakeLock = null; }
 }
 
 // Thông báo lỗi micro dễ hiểu: HTTP thường, bị chặn quyền, không có micro...
@@ -895,9 +1169,12 @@ async function start(kindArg) {
   specBuf = new Float32Array(an.frequencyBinCount);
   autoG = 4;
   lastFreqTime = 0;
+  lastLoopT = 0;
+  armed = false;
   starting = false;
   $('btn').disabled = $('source').disabled = false;
   setSpeaker();
+  setWake(true);
   rafId = requestAnimationFrame(loop);
   refresh();
 }
@@ -939,14 +1216,14 @@ function toggleFreeze() {
   if (!audioCtx) return;
   if (frozen) {
     frozen = null;
-    cursors = [];
     lastFreqTime = 0;
   } else {
+    armed = false;
     const d = new Float32Array(buf.length);
     analyser.getFloatTimeDomainData(d);
     const sp = new Float32Array(analyser.frequencyBinCount);
     analyser.getFloatFrequencyData(sp);
-    frozen = { data: d, sr: audioCtx.sampleRate, spec: sp };
+    frozen = { data: d, sr: audioCtx.sampleRate, spec: sp, trigPos: null };
     lastRes = estimateFundamental(d, frozen.sr);
   }
   refresh();
@@ -967,7 +1244,7 @@ function applyLang() {
   document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-label]').forEach(el => { el.label = t(el.dataset.i18nLabel); });
   Array.from($('scale').options).forEach(o => { o.text = `${o.value} ${t('msDiv')}`; });
-  [['lang', 'langTip'], ['egg', 'eggTip'], ['seek', 'fSeek']].forEach(([id, key]) => {
+  [['lang', 'langTip'], ['egg', 'eggTip'], ['seek', 'fSeek'], ['scope', 'canvasLbl']].forEach(([id, key]) => {
     $(id).title = t(key);
     $(id).setAttribute('aria-label', t(key));
   });
@@ -983,26 +1260,103 @@ function setLang(l) {
   applyLang();
 }
 
-// ===== Bảng đo kiểm định: f_tb và sai số tỉ đối δ =====
+// ===== Bảng đo kiểm định: f_tb, độ lệch chuẩn và sai số tỉ đối δ =====
 const delta = (f, ref) => (ref ? (Math.abs(f - ref) / ref) * 100 : null);
 const fmt = (v, d = 2) => (v === null || v === undefined ? '—' : v.toFixed(d));
-const logCells = (r, i) => [i + 1, r.src, fmt(r.ref), fmt(r.f), fmt(delta(r.f, r.ref)), fmt(r.fm), fmt(r.fm ? delta(r.fm, r.ref) : null)];
+const threshold = () => { const v = parseFloat($('thresh').value); return v > 0 ? v : 5; };
 
-function addLog() {
-  if (!(lastRes && lastRes.f)) { $('msg').textContent = t('eNoF'); return; }
-  $('msg').textContent = '';
-  logRows.push({ src: srcLabel(), ref: parseFloat($('refHz').value) || null, f: lastRes.f, fm: lastMan ? lastMan.f : null });
+// Các cột của bảng; hai cột "đo tay" chỉ hiện khi có dòng nào được ghi kèm f đo tay (bảng tự động gọn hơn)
+function logCols() {
+  const hand = logRows.some(r => r.fm !== null && r.fm !== undefined);
+  const cols = [
+    ['thNo', (r, i) => i + 1],
+    ['thSrc', r => r.src],
+    ['thRef', r => fmt(r.ref)],
+    ['thSoft', r => fmt(r.f)],
+    ['thDS', r => fmt(delta(r.f, r.ref))]
+  ];
+  if (hand) cols.push(['thHand', r => fmt(r.fm)], ['thDH', r => fmt(r.fm ? delta(r.fm, r.ref) : null)]);
+  cols.push(['thClar', r => (r.cl === null || r.cl === undefined ? '—' : String(Math.round(r.cl * 100)))]);
+  return cols;
+}
+
+function pushLog(row) {
+  logRows.push(row);
   if (logRows.length > MAX_LOG) logRows.shift();
-  $('logPanel').open = true;
   renderLog();
 }
 
+// Chế độ thủ công (giữ nguyên như v2.0.0): bấm Ghi lần đo
+function addLog() {
+  if (!(lastRes && lastRes.f)) { $('msg').textContent = t('eNoF'); return; }
+  $('msg').textContent = '';
+  $('logPanel').open = true;
+  pushLog({ src: srcLabel(), ref: parseFloat($('refHz').value) || null, f: lastRes.f, fm: lastMan ? lastMan.f : null, cl: lastRes.clarity });
+}
+
+// Chế độ tự động: máy tự ghi n lần (mỗi 400 ms, chỉ khi tín hiệu đủ rõ), không cần bấm từng lần
+async function startAutoRun() {
+  if (autoRun) { endAuto('lpStopped'); return; }
+  if (!audioCtx) {   // chưa thu thì tự bắt đầu thu bằng nguồn đang chọn (cú bấm này cũng là cử chỉ cho phép dùng micro)
+    await start();
+    if (!audioCtx) return;
+  }
+  $('msg').textContent = '';
+  if (frozen) { frozen = null; lastFreqTime = 0; }
+  armed = false;
+  const need = clamp(Math.round(Number($('nRuns').value) || 5), 3, MAX_LOG);
+  $('nRuns').value = need;
+  autoRun = { need, got: 0, t0: performance.now(), next: 0, ref: parseFloat($('refHz').value) || null, src: srcLabel() };
+  lastRun = null;
+  $('logPanel').open = true;
+  refresh();
+}
+
+function stepAuto(now) {
+  const r = autoRun;
+  if (now - r.t0 > AUTO_TIMEOUT_MS) { endAuto('lpTimeout'); return; }
+  if (now < r.next || !(lastRes && lastRes.f)) return;
+  pushLog({ src: r.src, ref: r.ref, f: lastRes.f, fm: null, cl: lastRes.clarity });
+  r.got++;
+  r.next = now + AUTO_GAP_MS;
+  if (r.got >= r.need) endAuto('lpDone');
+}
+
+function endAuto(key) {
+  if (!autoRun) return;
+  lastRun = { key, g: autoRun.got, n: autoRun.need };
+  autoRun = null;
+  refresh();
+}
+
+function updateRunUI() {
+  const auto = $('logMode').value === 'auto';
+  $('runsField').hidden = !auto;
+  $('logRun').hidden = !auto;
+  $('logAdd').hidden = auto;
+  $('logRun').textContent = t(autoRun ? 'bRunStop' : 'bRun');
+  $('logRun').classList.toggle('stop', Boolean(autoRun));
+  let txt = '';
+  if (autoRun) txt = t(frozen ? 'lpFrozen' : 'lpRun', { g: autoRun.got, n: autoRun.need }) + (!frozen && !(lastRes && lastRes.f) ? t('lpWait') : '');
+  else if (lastRun && auto) txt = t(lastRun.key, { g: lastRun.g, n: lastRun.n });
+  $('logProg').textContent = txt;
+  $('logProg').hidden = !txt;
+}
+
 function renderLog() {
+  const cols = logCols();
+  const head = $('logHead');
+  head.textContent = '';
+  cols.forEach(([k]) => { const th = document.createElement('th'); th.textContent = t(k); head.appendChild(th); });
   const body = $('logBody');
   body.textContent = '';
   logRows.forEach((r, i) => {
     const tr = body.insertRow();
-    logCells(r, i).forEach(v => { tr.insertCell().textContent = v; });
+    cols.forEach(([k, fn]) => {
+      const td = tr.insertCell();
+      td.textContent = fn(r, i);
+      td.dataset.label = t(k);   // màn hình hẹp: mỗi dòng thành một thẻ, nhãn cột lấy từ đây
+    });
   });
   const sum = $('logSummary');
   sum.className = 'logsum';
@@ -1010,16 +1364,21 @@ function renderLog() {
   const last = logRows[logRows.length - 1];
   if (!last.ref) { sum.textContent = t('lgNoRef'); return; }
   const grp = logRows.filter(r => r.ref === last.ref);
-  const avg = grp.reduce((a, r) => a + r.f, 0) / grp.length;
+  const n = grp.length;
+  const avg = grp.reduce((a, r) => a + r.f, 0) / n;
+  const sd = n > 1 ? Math.sqrt(grp.reduce((a, r) => a + (r.f - avg) * (r.f - avg), 0) / (n - 1)) : null;
   const d = delta(avg, last.ref);
-  sum.textContent = t('lgSum', { n: grp.length, r: last.ref, f: avg.toFixed(2), d: d.toFixed(2), ok: t(d <= 5 ? 'lgOk' : 'lgNo') });
-  sum.classList.add(d <= 5 ? 'ok' : 'fail');
+  const th = threshold();
+  const pass = d <= th;
+  sum.textContent = t('lgSum', { n, r: last.ref, f: avg.toFixed(2), sd: sd === null ? '' : ' ± ' + sd.toFixed(2), d: d.toFixed(2), ok: t(pass ? 'lgOk' : 'lgNo', { th: Number(th.toPrecision(3)) }) });
+  sum.classList.add(pass ? 'ok' : 'fail');
 }
 
 function downloadCsv() {
+  const cols = logCols();
   const q = v => `"${String(v).replace(/"/g, '""')}"`;
-  const head = ['thNo', 'thSrc', 'thRef', 'thSoft', 'thDS', 'thHand', 'thDH'].map(k => t(k));
-  const text = '\ufeff' + [head, ...logRows.map(logCells)].map(r => r.map(q).join(',')).join('\n');
+  const head = cols.map(([k]) => t(k));
+  const text = '\ufeff' + [head, ...logRows.map((r, i) => cols.map(([, fn]) => fn(r, i)))].map(r => r.map(q).join(',')).join('\n');
   saveUrl(URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), 'bang-do-kiem-dinh.csv', true);
 }
 
@@ -1037,31 +1396,142 @@ function saveUrl(url, name, revoke) {
 
 function snapshot() {
   const c = document.createElement('canvas');
+  const bar = Math.round(70 * UNIT);
   c.width = canvas.width;
-  c.height = canvas.height + 70;
+  c.height = canvas.height + bar;
   const g = c.getContext('2d');
   try {
     g.drawImage(canvas, 0, 0);
     g.fillStyle = COLOR_BG;
-    g.fillRect(0, canvas.height, c.width, 70);
+    g.fillRect(0, canvas.height, c.width, bar);
     g.fillStyle = COLOR_LABEL;
-    g.font = '600 22px system-ui, sans-serif';
-    g.fillText(t('snapTxt', { f: $('freq').textContent, T: $('period').textContent, c: $('cells').textContent, ms: $('scale').value, time: new Date().toLocaleString() }), 16, canvas.height + 44);
+    g.font = `600 ${Math.round(18 * UNIT)}px system-ui, sans-serif`;
+    g.fillText(t('snapTxt', { f: $('freq').textContent, T: $('period').textContent, c: $('cells').textContent, ms: $('scale').value, time: new Date().toLocaleString() }), Math.round(14 * UNIT), canvas.height + Math.round(40 * UNIT));
     saveUrl(c.toDataURL('image/png'), `dao-dong-ky-${Date.now()}.png`, false);
   } catch (err) {
     $('msg').textContent = t('eSnap', { m: err.message });
   }
 }
 
+// ===== Con trỏ đo & vạch mức trigger: kéo bằng chuột / ngón tay / bàn phím =====
+function canvasPoint(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width || 1, h: r.height || 1 };
+}
+
+// Các vạch đang hiện, kèm vị trí (px CSS) theo trục của chúng; L = mức trigger
+function cursorLines(p) {
+  const out = [];
+  if (timeCursorsOn()) ['A', 'B'].forEach(id => out.push({ id, axis: 'x', at: (cur[id] / COLS) * p.w }));
+  if ($('curU').checked) ['C', 'D'].forEach(id => out.push({ id, axis: 'y', at: (0.5 - cur[id] / 2) * p.h }));
+  if (levelVisible()) out.push({ id: 'L', axis: 'y', at: clamp((0.5 - (trigLevel * lastGain) / 2) * p.h, 10, p.h - 10) });   // ngoài màn hình thì vạch dính mép (giống lúc vẽ) nên vẫn kéo được
+  return out;
+}
+
+function moveLine(id, p) {
+  if (id === 'A' || id === 'B') cur[id] = clamp((p.x / p.w) * COLS, 0, COLS);
+  else if (id === 'C' || id === 'D') cur[id] = clamp(1 - (2 * p.y) / p.h, -1, 1);
+  else if (id === 'L') setLevel((1 - (2 * p.y) / p.h) / lastGain);
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (!audioCtx || $('view').value === 'spec' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const p = canvasPoint(e);
+  const lines = cursorLines(p);
+  if (!lines.length) return;
+  const dist = l => Math.abs((l.axis === 'x' ? p.x : p.y) - l.at);
+  const reach = e.pointerType === 'mouse' ? 12 : 24;
+  const near = lines.filter(l => dist(l) <= reach).sort((a, b) => dist(a) - dist(b));
+  let hit = near.find(l => l.id !== 'L') || near[0];   // con trỏ A–D được ưu tiên hơn vạch mức trigger khi hai vạch cắt nhau
+  if (!hit) {
+    // Bấm vào chỗ trống: đưa vạch con trỏ gần nhất tới đó (chỉ khi các con trỏ đang bật cùng một hướng, tránh nhầm)
+    const fam = lines.filter(l => l.id !== 'L');
+    if (!fam.length || new Set(fam.map(l => l.axis)).size !== 1) return;
+    hit = fam.sort((a, b) => dist(a) - dist(b))[0];
+  }
+  drag = hit.id;
+  cur.active = hit.id;
+  moveLine(hit.id, p);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* bỏ qua */ }
+  canvas.focus({ preventScroll: true });
+  e.preventDefault();
+  refresh();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  moveLine(drag, canvasPoint(e));
+  refresh();
+});
+['pointerup', 'pointercancel'].forEach(ev => canvas.addEventListener(ev, () => { drag = null; }));
+
+// Bàn phím khi đang chọn đồ thị: 1–5 chọn A, B, C, D, mức trigger; mũi tên dịch (Shift = bước lớn)
+canvas.addEventListener('keydown', e => {
+  const pick = { 1: 'A', 2: 'B', 3: 'C', 4: 'D', 5: 'L' }[e.key];
+  if (pick) { cur.active = pick; refresh(); e.preventDefault(); return; }
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (!dir) return;
+  const id = cur.active, big = e.shiftKey;
+  if ((id === 'A' || id === 'B') && dir[0]) cur[id] = clamp(cur[id] + dir[0] * (big ? 0.5 : 0.05), 0, COLS);
+  else if ((id === 'C' || id === 'D') && dir[1]) cur[id] = clamp(cur[id] + dir[1] * (big ? 0.1 : 0.02), -1, 1);
+  else if (id === 'L' && dir[1]) setLevel(trigLevel + dir[1] * (big ? 0.05 : 0.005));
+  else return;
+  e.preventDefault();
+  refresh();
+});
+
+// Phím tắt toàn trang (không kích hoạt khi đang gõ hoặc đang đứng trên nút/ô chọn): Space = Tạm dừng/Tiếp tục, R = Thu/Dừng, A = Sẵn sàng
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target === canvas) return;
+  if (/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY|A)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' && audioCtx) { toggleFreeze(); e.preventDefault(); }
+  else if (k === 'r') { $('btn').click(); e.preventDefault(); }
+  else if (k === 'a' && isSingle() && audioCtx) { onArm(); e.preventDefault(); }
+});
+
+// ===== Ngăn kéo điều khiển (☰): mỗi lần chỉ mở một nhóm cho gọn; Esc / bấm ra ngoài để đóng =====
+function setDrawer(open) {
+  $('drawer').classList.toggle('open', open);
+  $('drawer').inert = !open;
+  $('scrim').hidden = !open;
+  $('menuBtn').setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('drawer-open', open);
+  if (open) $('drawerClose').focus({ preventScroll: true });
+  else if ($('drawer').contains(document.activeElement) || document.activeElement === document.body) $('menuBtn').focus({ preventScroll: true });   // trả focus về nút ☰ (bàn phím, đọc màn hình)
+}
+const drawerOpen = () => $('drawer').classList.contains('open');
+$('menuBtn').addEventListener('click', () => setDrawer(!drawerOpen()));
+$('drawerClose').addEventListener('click', () => setDrawer(false));
+$('scrim').addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerOpen()) setDrawer(false); });
+document.querySelectorAll('#drawer details.panel').forEach(d => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('#drawer details.panel').forEach(o => { if (o !== d) o.open = false; });
+}));
+
 $('btn').addEventListener('click', () => (audioCtx ? stop() : start()));
 $('freeze').addEventListener('click', toggleFreeze);
+$('arm').addEventListener('click', onArm);
 $('scale').addEventListener('change', refresh);
 $('gain').addEventListener('input', refresh);
 $('nCyc').addEventListener('input', refresh);
-$('view').addEventListener('change', () => { cursors = []; refresh(); });
+$('view').addEventListener('change', refresh);
+$('trigMode').addEventListener('change', () => { armed = false; refresh(); });
+$('trigSlope').addEventListener('change', () => {
+  trigSlope = $('trigSlope').value === 'fall' ? 'fall' : 'rise';
+  if (frozen) frozen.trigPos = null;
+  refresh();
+});
+$('trigLevel').addEventListener('input', () => { setLevel(Number($('trigLevel').value) / 100); refresh(); });
+$('curT').addEventListener('change', () => { if (!isManual()) curTUser = $('curT').checked; refresh(); });
+$('curU').addEventListener('change', refresh);
+function syncMeasureUI() {
+  // Đo tay dùng con trỏ A, B nên ô con trỏ thời gian bị khóa ở trạng thái bật; rời Đo tay thì trả lại lựa chọn trước đó
+  $('curT').checked = isManual() ? true : curTUser;
+  $('curT').disabled = isManual();
+}
 $('measure').addEventListener('change', () => {
-  cursors = [];
   try { localStorage.setItem('measure', $('measure').value); } catch (e) { /* bỏ qua */ }
+  syncMeasureUI();
   refresh();
 });
 $('source').addEventListener('change', () => {
@@ -1089,8 +1559,23 @@ $('seek').addEventListener('change', () => {                                    
 $('theme').addEventListener('change', e => setTheme(e.target.value));
 $('lang').addEventListener('click', () => setLang(lang === 'vi' ? 'en' : 'vi'));
 $('refHz').addEventListener('input', () => { refTouched = $('refHz').value !== ''; });
+$('logMode').addEventListener('change', () => {
+  if (autoRun) endAuto('lpStopped');
+  lastRun = null;
+  try { localStorage.setItem('logmode', $('logMode').value); } catch (e) { /* bỏ qua */ }
+  refresh();
+});
+$('thresh').addEventListener('input', () => {
+  try { localStorage.setItem('thresh', $('thresh').value); } catch (e) { /* bỏ qua */ }
+  renderLog();
+});
+$('nRuns').addEventListener('change', () => {
+  $('nRuns').value = clamp(Math.round(Number($('nRuns').value) || 5), 3, MAX_LOG);
+  try { localStorage.setItem('runs', $('nRuns').value); } catch (e) { /* bỏ qua */ }
+});
+$('logRun').addEventListener('click', startAutoRun);
 $('logAdd').addEventListener('click', addLog);
-$('logClear').addEventListener('click', () => { logRows.length = 0; renderLog(); });
+$('logClear').addEventListener('click', () => { logRows.length = 0; lastRun = null; renderLog(); refresh(); });
 $('logCsv').addEventListener('click', downloadCsv);
 $('snap').addEventListener('click', snapshot);
 $('autoGain').addEventListener('change', e => {
@@ -1125,7 +1610,7 @@ async function playEgg() {
   let audio;
   try { audio = await decode(ctx, raw.slice(0)); } catch (err) { $('msg').textContent = t('eEgg'); return; }
   if (audioCtx !== ctx) return;             // người dùng đã bấm Stop trong lúc giải mã
-  if (frozen) { frozen = null; cursors = []; lastFreqTime = 0; refresh(); }   // đang Freeze thì thả ra để nghe/thấy lần phát mới
+  if (frozen) { frozen = null; lastFreqTime = 0; refresh(); }   // đang Freeze thì thả ra để nghe/thấy lần phát mới
   if (eggSrc) { try { eggSrc.stop(); } catch (err) { /* đã dừng */ } }
   const src = ctx.createBufferSource();
   const out = ctx.createGain();
@@ -1160,25 +1645,31 @@ function loudestMs(audio) {
   return (at / audio.sampleRate) * 1000;
 }
 $('egg').addEventListener('click', playEgg);
-canvas.addEventListener('click', e => {
-  if (!frozen || $('view').value === 'spec' || $('measure').value !== 'manual') return;
-  const r = canvas.getBoundingClientRect();
-  const x = ((e.clientX - r.left) * canvas.width) / r.width;
-  cursors = cursors.length >= 2 ? [x] : [...cursors, x];
-  refresh();
-});
-window.addEventListener('resize', refresh);
+
+// Vẽ lại khi kích thước thật của đồ thị đổi: xoay máy, gập/mở máy gập, đổi cỡ cửa sổ, thu phóng. Trạng thái đo không mất.
+function onResize() { fitCanvas(); refresh(); }
+if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(canvas);
+window.addEventListener('resize', onResize);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && audioCtx) setWake(true); });
 window.addEventListener('pagehide', stop);
 
-let savedTheme = 'fumo', savedLang = 'vi', savedMeasure = 'auto', savedVol = '50';
+let savedTheme = 'fumo', savedLang = 'vi', savedMeasure = 'auto', savedVol = '50', savedLogMode = 'auto', savedThresh = '5', savedRuns = '5';
 try {
   savedTheme = localStorage.getItem('theme') || savedTheme;
   savedLang = localStorage.getItem('lang') || savedLang;
   savedMeasure = localStorage.getItem('measure') || savedMeasure;
   savedVol = localStorage.getItem('volume') || savedVol;
+  savedLogMode = localStorage.getItem('logmode') || savedLogMode;
+  savedThresh = localStorage.getItem('thresh') || savedThresh;
+  savedRuns = localStorage.getItem('runs') || savedRuns;
 } catch (e) { /* bỏ qua */ }
 $('measure').value = savedMeasure === 'manual' ? 'manual' : 'auto';
+$('logMode').value = savedLogMode === 'manual' ? 'manual' : 'auto';
+$('thresh').value = parseFloat(savedThresh) > 0 ? parseFloat(savedThresh) : 5;
+$('nRuns').value = /^\d{1,2}$/.test(savedRuns) ? clamp(Number(savedRuns), 3, MAX_LOG) : 5;
 $('volume').value = /^\d{1,3}$/.test(savedVol) ? Math.min(100, Number(savedVol)) : 50;
+syncMeasureUI();
+fitCanvas();
 setSpeaker();
 setTheme(savedTheme);
 setLang(savedLang);   // dựng danh sách cao độ trước…

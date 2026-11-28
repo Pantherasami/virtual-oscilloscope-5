@@ -1,4 +1,4 @@
-# Virtual Oscilloscope / Dao động ký ảo — v2.0.1
+# Virtual Oscilloscope / Dao động ký ảo — v2.1.0
 
 **Language / Ngôn ngữ:** [English](#english) · [Tiếng Việt](#tiếng-việt)
 
@@ -16,12 +16,16 @@ A browser-based virtual oscilloscope for **Grade 11 Physics (Oscillations & Wave
 
 - **Sources:** microphone, audio file (`.wav` / `.mp3`) or built-in test sounds (sine, square, triangle, sawtooth, flute, clarinet, trumpet, guitar, piano, violin, organ, voice /a/) at any note from C3 to C6, the six standard guitar strings, or 100 / 200 / 1000 Hz. Echo cancellation, noise suppression and auto gain are off for the microphone, and it is never routed to the speakers.
 - **Waveform u(t)** on a 10 × 8 grid, time axis in **ms**, displacement in relative units, calibrated from the real `sampleRate` (`samples per div = sampleRate × ms/div / 1000`). Time base 1, 2, 5, 10, 20 ms/div; manual or automatic amplitude.
-- **Rising-edge trigger** at u = 0 (hysteresis + sub-sample interpolation) so the wave stays still. **Pause / Resume** freezes the frame.
+- **Trigger with level and slope** (rising ↑ or falling ↓, default u = 0 ↑; hysteresis + sub-sample interpolation) so the wave stays still. **Auto** keeps running; **Single** waits until the signal crosses the level and then **freezes by itself** on exactly that frame. **Pause / Resume** freezes the frame by hand.
 - **Period measurement, your choice:**
   - *Automatic* — fundamental frequency by normalized autocorrelation (NSDF) with parabolic interpolation; f, T = 1000/f, divisions per period, nearest note and cents, and a dashed 1T guide.
-  - *Manual* — Pause, click two points A and B, enter the number of cycles n between them: T = Δt/n, f = n/Δt. The 1T guide is hidden so students measure on their own.
+  - *Manual* — drag cursors A and B (Pause first is easier), enter the number of cycles n between them: T = Δt/n, f = n/Δt. The 1T guide is hidden so students measure on their own.
+- **Measurement cursors:** time cursors A, B (Δt and 1/Δt) and amplitude cursors C, D (ΔU), draggable by mouse, finger or keyboard; they also work while the wave is running.
 - **FFT spectrum** view with f₀ and harmonics. **Save PNG** of the graph.
-- **Verification table:** reference f, software f, manual f, relative error δ = |f − f_ref| / f_ref × 100 %, average f_avg and a pass/fail verdict (≤ 5 %); up to 30 rows, CSV export.
+- **Verification table, filled by the machine:** type the reference frequency by hand, press **Run automatic**, and the app records 3–30 measurements by itself (one every 0.4 s, only while the signal is clear; it starts recording first if needed). It shows f_avg ± standard deviation, δ = |f_avg − f_ref| / f_ref × 100 % and a pass/fail verdict against an adjustable threshold (default 5 %). The previous **manual** mode (press *Log measurement* each time, with the manual-f columns) is still available; up to 30 rows, CSV export.
+- **Clean first screen with a ☰ Controls drawer:** the main screen shows only the scope, Record/Pause and the readings. All settings live in a left drawer opened with the **☰ Controls** button (top left): *Sound source*, *Scale*, *Trigger*, *Cursors* and *Theme & language*, one group open at a time. Esc, the Close button or a tap outside closes it. On wide screens (≥ 1000 px) the drawer docks beside the scope and pushes the content, so the scope is never covered; on phones it slides over the screen.
+- **Responsive and foldable-ready:** the layout follows the real viewport width, not the device name — one sticky column on phones and the cover screen of foldables, two columns when unfolded or on tablets/desktop, and scope on top with controls below in half-folded (tabletop) posture. The canvas is redrawn at the screen's real resolution when you fold, unfold or rotate, and measurements are kept. Touch targets are ≥ 44 px; the screen stays awake while measuring (where supported).
+- **Keyboard:** Space = Pause/Resume, R = Record/Stop, A = Arm (Single). On the scope: keys 1–5 pick cursor A, B, C, D or the trigger level, arrow keys move it (Shift = big step).
 - **File player:** play / pause and a seek bar (like a music site) for `.wav` / `.mp3` sources; the file loops.
 - **Speaker volume** slider. It only affects what you hear; the graph is not changed.
 - **Vietnamese / English** interface (icon button, top right) and **Light / Dark / FUMO** themes. In FUMO, click the Fumo figure: its sound is drawn on the scope and the scope freezes at the loudest moment.
@@ -38,11 +42,12 @@ Then open http://localhost:8000. Test sounds and audio files also work from `fil
 
 ### Quick guide
 
-1. Choose a **Source** (microphone, file or test sound) and press **Record**. Allow the microphone if asked.
-2. Pick a **Time base** so that 2–4 periods fit on screen. Keep **Auto amplitude** on, or set the gain by hand.
-3. Read f, T and the note, or press **Pause** and measure by hand (choose *Manual* under "Period measurement").
-4. To check accuracy: set the reference frequency, press **Log measurement** at least 3 times per source, read f_avg and δ, then **Download CSV**.
-5. For a file: use the play button and the seek bar under the source list.
+1. Open **☰ Controls → Sound source**, choose a **Source** (microphone, file or test sound), close the drawer and press **Record**. Allow the microphone if asked.
+2. In **☰ Controls → Scale**, pick a **Time base** so that 2–4 periods fit on screen. Keep **Auto amplitude** on, or set the gain by hand.
+3. Read f, T and the note, or measure by hand with the cursors (choose *Manual* under "Period measurement", or tick the cursors in the "Measurement cursors" panel).
+4. To catch one event (a clap, a pluck): set **Trigger mode** to *Single*, drag the orange line (or the slider) to a level above the background noise, press **Arm**. The scope freezes by itself when the signal crosses the level; press **Re-arm** for the next one.
+5. To check accuracy: type the reference frequency (filled in automatically for built-in test sounds), press **Run automatic**, read f_avg, the standard deviation and δ, then **Download CSV**. Switch "How the table is filled" to *Manual* for the old press-each-time mode.
+6. For a file: use the play button and the seek bar under the source list.
 
 ### Reading the screen
 
@@ -50,7 +55,9 @@ Then open http://localhost:8000. Test sounds and audio files also work from `fil
 |---|---|
 | f (Hz) / T (ms) | Fundamental frequency and period T = 1000 / f |
 | One period on the grid | `T / (ms/div)`, to compare with your own count |
-| Trigger | "Locked" = rising edge at u = 0 found; "Free" = none found, the wave may drift |
+| Trigger | "Locked" = an edge crossing the trigger level (default u = 0 ↑) was found; "Free" = none found, the wave may drift |
+| Orange dotted line | Trigger level; the triangle shows rising or falling slope |
+| Blue lines A, B / C, D | Time and amplitude cursors; Δt, 1/Δt and ΔU are read at the bottom left and in the "Cursors" card |
 | Δt = 1/fs, samples/div | The real sample rate of your device — always check it |
 
 ### How it works
@@ -62,6 +69,8 @@ Latest 4096 samples → subtract the mean → NSDF for each lag τ → first pea
 - Quiet or non-periodic sounds (noise, several notes at once) give no frequency.
 - Range about 40–2500 Hz. Quality depends on the microphone; OS-level noise suppression can distort the wave.
 - Verified by simulation (error ≤ 0.6 % at 200–1000 Hz) and by scripted UI tests; please also test with real sources on your own devices.
+- **Single** freezes up to one screen width (≤ 10 × ms/div) after the event, because it keeps the samples that come after the trigger point to draw a full frame. The trigger level is in the relative `u` unit, so with a very quiet microphone you must set a small level.
+- The foldable layouts were tested in Chromium with emulated screen sizes (including an emulated half-folded posture), **not on a real Galaxy Z Fold, Trifold or other foldable**. Half-folded posture needs a browser that supports the CSS `device-posture` feature (recent Chrome on Android); others simply use the normal layouts.
 
 ### Project structure
 
@@ -81,6 +90,7 @@ CHANGELOG.md bugs found and fixed in each version
 | v1.0.0 | Microphone, u(t) graph, frequency by zero-crossing count |
 | v1.1.0 | NSDF + parabolic interpolation, ms/div, trigger, Freeze, 1T guide |
 | v2.0.0 | Files and test sounds, manual/automatic measurement, verification table, FFT, notes, PNG, EN/VI, themes, volume, seekable player |
+| v2.1.0 | Single (auto-stop) trigger with level and slope, automatic verification table (manual mode kept), draggable measurement cursors A–D, responsive/foldable layout, keyboard shortcuts |
 
 ### License
 
@@ -98,12 +108,16 @@ Dao động ký ảo chạy trên trình duyệt cho môn **Vật lí 11 (Dao đ
 
 - **Nguồn âm:** micro, file âm thanh (`.wav` / `.mp3`) hoặc âm mẫu có sẵn (sine, vuông, tam giác, răng cưa, sáo, clarinet, trumpet, guitar, piano, violin, organ, giọng /a/) ở mọi nốt từ Đô3 đến Đô6, sáu dây guitar chuẩn, hoặc 100 / 200 / 1000 Hz. Micro được tắt khử vọng, khử nhiễu, tự chỉnh âm lượng và không bao giờ nối ra loa.
 - **Đồ thị u(t)** lưới 10 × 8, trục thời gian ghi **ms**, li độ theo đơn vị tương đối, quy đổi từ `sampleRate` thực tế (`mẫu/ô = sampleRate × ms/ô / 1000`). Thang 1, 2, 5, 10, 20 ms/ô; biên độ tự động hoặc chỉnh tay.
-- **Trigger sườn lên** tại u = 0 (có hysteresis, nội suy dưới mẫu) để sóng đứng yên. **Tạm dừng / Tiếp tục** giữ khung hình.
+- **Trigger có mức và sườn** (sườn lên ↑ hoặc xuống ↓, mặc định u = 0 ↑; có hysteresis, nội suy dưới mẫu) để sóng đứng yên. **Tự động (Auto)** chạy liên tục; **Một lần (Single)** chờ tín hiệu cắt mức trigger rồi **tự dừng hình** đúng khung đó. **Tạm dừng / Tiếp tục** để dừng hình bằng tay.
 - **Đo chu kì, tùy chọn:**
   - *Tự động* — tần số cơ bản bằng tự tương quan chuẩn hóa (NSDF) và nội suy parabol; hiển thị f, T = 1000/f, số ô một chu kì, nốt nhạc gần nhất kèm cent, vạch gióng 1T.
-  - *Đo tay* — Tạm dừng, bấm hai điểm A và B, nhập số chu kì n giữa hai điểm: T = Δt/n, f = n/Δt. Vạch 1T được ẩn để học sinh tự đo.
+  - *Đo tay* — kéo hai con trỏ A và B (nên Tạm dừng trước), nhập số chu kì n giữa hai điểm: T = Δt/n, f = n/Δt. Vạch 1T được ẩn để học sinh tự đo.
+- **Con trỏ đo:** con trỏ thời gian A, B (Δt và 1/Δt) và con trỏ biên độ C, D (ΔU), kéo bằng chuột, ngón tay hoặc bàn phím; dùng được cả khi sóng đang chạy.
 - Chế độ xem **Phổ FFT** (đánh dấu f₀ và họa âm). **Lưu ảnh PNG** đồ thị.
-- **Bảng đo kiểm định:** f chuẩn, f phần mềm, f đo tay, sai số tỉ đối δ = |f − f_chuẩn| / f_chuẩn × 100 %, f_tb và kết luận Đạt / Chưa đạt (≤ 5 %); tối đa 30 dòng, tải CSV.
+- **Bảng đo kiểm định do máy tự làm:** nhập tay tần số chuẩn rồi bấm **Đo tự động**, máy tự ghi 3–30 lần đo (mỗi 0,4 s, chỉ khi tín hiệu đủ rõ; nếu chưa thu thì tự bắt đầu thu). Hiển thị f_tb ± độ lệch chuẩn, δ = |f_tb − f_chuẩn| / f_chuẩn × 100 % và kết luận Đạt / Chưa đạt theo ngưỡng chỉnh được (mặc định 5 %). Vẫn giữ chế độ **thủ công** như bản cũ (bấm *Ghi lần đo* từng lần, có cột f đo tay); tối đa 30 dòng, tải CSV.
+- **Màn hình đầu gọn gàng, mọi cài đặt trong ngăn kéo ☰:** màn hình chính chỉ có đồ thị, nút Thu/Tạm dừng và các số đo. Mọi cài đặt nằm trong ngăn kéo bên trái mở bằng nút **☰ Điều khiển** (góc trên bên trái): *Nguồn âm*, *Thang đo*, *Trigger*, *Con trỏ đo*, *Giao diện & ngôn ngữ*, mỗi lần chỉ mở một nhóm. Đóng bằng Esc, nút Đóng hoặc bấm ra ngoài. Màn hình rộng (≥ 1000 px) thì ngăn kéo ghim bên cạnh và đẩy nội dung sang phải nên đồ thị không bị che; trên điện thoại ngăn kéo trượt phủ lên màn hình.
+- **Giao diện co giãn, sẵn sàng cho màn hình gập:** bố cục theo bề rộng thật của khung nhìn, không theo tên máy — một cột có đồ thị dính phía trên trên điện thoại và màn hình ngoài của máy gập, hai cột khi mở máy gập hoặc trên máy tính bảng/máy tính, và đồ thị ở trên, điều khiển ở dưới khi gập nửa (tabletop). Canvas vẽ lại theo độ phân giải thật của màn hình mỗi khi gập, mở hay xoay máy, kết quả đo không mất. Vùng bấm ≥ 44 px; màn hình luôn sáng khi đang đo (nếu trình duyệt hỗ trợ).
+- **Bàn phím:** Space = Tạm dừng/Tiếp tục, R = Thu/Dừng, A = Sẵn sàng (Single). Trên đồ thị: phím 1–5 chọn con trỏ A, B, C, D hoặc mức trigger, mũi tên để dịch (Shift = bước lớn).
 - **Trình phát file:** nút phát / tạm dừng và thanh tua (như web nghe nhạc) cho nguồn `.wav` / `.mp3`; file phát lặp.
 - Thanh **âm lượng loa**: chỉ đổi âm thanh nghe được, không đổi đồ thị.
 - Giao diện **Tiếng Việt / English** (nút ảnh ở góc trên phải) và ba giao diện **Light / Dark / FUMO**. Ở FUMO, bấm hình Fumo: tiếng hiện lên đồ thị và đồ thị tự dừng đúng lúc tiếng to nhất.
@@ -120,11 +134,12 @@ Rồi mở http://localhost:8000. Âm mẫu và file âm thanh dùng được c�
 
 ### Hướng dẫn sử dụng nhanh
 
-1. Chọn **Nguồn** (micro, file hoặc âm mẫu) rồi bấm **Thu âm**. Cho phép micro nếu trình duyệt hỏi.
-2. Chọn **Thang thời gian** để màn hình có khoảng 2–4 chu kì. Để **Tự động chỉnh biên độ** bật, hoặc chỉnh độ khuếch đại bằng tay.
-3. Đọc f, T và nốt nhạc, hoặc bấm **Tạm dừng** rồi đo tay (chọn *Đo tay* ở mục "Cách đo chu kỳ").
-4. Kiểm tra độ chính xác: nhập tần số chuẩn, bấm **Ghi lần đo** ít nhất 3 lần cho mỗi nguồn, đọc f_tb và δ, rồi **Tải CSV**.
-5. Với file: dùng nút phát và thanh tua dưới ô chọn nguồn.
+1. Bấm **☰ Điều khiển → Test · Nguồn âm**, chọn **Nguồn** (micro, file hoặc âm mẫu), đóng ngăn kéo rồi bấm **Thu âm**. Cho phép micro nếu trình duyệt hỏi.
+2. Trong **☰ Điều khiển → Thang đo**, chọn **Thang thời gian** để màn hình có khoảng 2–4 chu kì. Để **Tự động chỉnh biên độ** bật, hoặc chỉnh độ khuếch đại bằng tay.
+3. Đọc f, T và nốt nhạc, hoặc đo tay bằng con trỏ (chọn *Đo tay* ở mục "Cách đo chu kỳ", hoặc tích chọn con trỏ ở bảng "Con trỏ đo").
+4. Muốn bắt một sự kiện (tiếng vỗ tay, một nhát gảy đàn): đặt **Chế độ trigger** là *Một lần (Single)*, kéo vạch cam (hoặc thanh trượt) tới mức cao hơn nhiễu nền, bấm **Sẵn sàng**. Đồ thị tự dừng khi tín hiệu cắt mức; bấm **Bắt lại** cho lần sau.
+5. Kiểm tra độ chính xác: nhập tần số chuẩn (âm mẫu có sẵn thì tự điền), bấm **Đo tự động**, đọc f_tb, độ lệch chuẩn và δ, rồi **Tải CSV**. Đổi "Cách ghi bảng đo" sang *Thủ công* để dùng kiểu bấm từng lần như cũ.
+6. Với file: dùng nút phát và thanh tua dưới ô chọn nguồn.
 
 ### Đọc số liệu trên màn hình
 
@@ -132,7 +147,9 @@ Rồi mở http://localhost:8000. Âm mẫu và file âm thanh dùng được c�
 |---|---|
 | f (Hz) / T (ms) | Tần số cơ bản và chu kì T = 1000 / f |
 | 1 chu kỳ trên lưới | `T / (ms/ô)`, để đối chiếu với số ô bạn tự đếm |
-| Trigger | "Đã khóa" = đã tìm được sườn lên tại u = 0; "Tự do" = chưa tìm được, sóng có thể trôi |
+| Trigger | "Đã khóa" = đã tìm được sườn cắt mức trigger (mặc định u = 0 ↑); "Tự do" = chưa tìm được, sóng có thể trôi |
+| Vạch cam chấm chấm | Mức trigger; mũi tên tam giác chỉ sườn lên hay xuống |
+| Vạch xanh A, B / C, D | Con trỏ thời gian và biên độ; Δt, 1/Δt, ΔU đọc ở góc dưới trái và ở thẻ "Con trỏ đo" |
 | Δt = 1/fs, mẫu/ô | Tần số lấy mẫu thực tế của thiết bị — luôn kiểm tra |
 
 ### Nguyên lí thuật toán
@@ -144,6 +161,8 @@ Rồi mở http://localhost:8000. Âm mẫu và file âm thanh dùng được c�
 - Âm quá nhỏ hoặc không tuần hoàn (tiếng ồn, nhiều nốt cùng lúc) không cho ra tần số.
 - Phạm vi khoảng 40–2500 Hz. Chất lượng phụ thuộc micro; khử nhiễu ở cấp hệ điều hành có thể làm méo sóng.
 - Đã kiểm tra bằng mô phỏng (sai số ≤ 0,6 % ở 200–1000 Hz) và bằng kiểm thử giao diện tự động; hãy thử thêm với nguồn thật trên thiết bị của bạn.
+- **Single** dừng hình chậm hơn sự kiện tối đa một bề rộng màn hình (≤ 10 × ms/ô), vì phải giữ các mẫu sau điểm trigger để vẽ trọn một khung. Mức trigger tính theo đơn vị tương đối `u`, nên micro rất nhỏ thì phải đặt mức nhỏ.
+- Bố cục cho màn hình gập mới được thử trên Chromium với kích thước màn hình giả lập (kể cả tư thế gập nửa giả lập), **chưa thử trên Galaxy Z Fold, Trifold hay máy gập thật**. Tư thế gập nửa cần trình duyệt hỗ trợ tính năng CSS `device-posture` (Chrome mới trên Android); trình duyệt khác sẽ dùng bố cục thường.
 
 ### Cấu trúc dự án
 
@@ -163,6 +182,7 @@ CHANGELOG.md lỗi đã tìm và sửa ở từng phiên bản
 | v1.0.0 | Thu âm, đồ thị u(t), tần số bằng đếm điểm cắt trục hoành |
 | v1.1.0 | NSDF + nội suy parabol, thang ms/ô, trigger, Freeze, vạch 1T |
 | v2.0.0 | File và âm mẫu, đo tay/tự động, bảng đo kiểm định, FFT, nốt nhạc, PNG, EN/VI, giao diện, âm lượng, trình phát có thanh tua |
+| v2.1.0 | Trigger Single (tự dừng) có mức và sườn, bảng đo kiểm định tự động (giữ chế độ thủ công), con trỏ đo A–D kéo được, giao diện co giãn/màn hình gập, phím tắt |
 
 ### Giấy phép
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.1.0
+
+### Thêm / Added
+- **Trigger Single – tự dừng.** Ô "Chế độ trigger": *Tự động* (như cũ) hoặc *Một lần*. Bấm **Sẵn sàng**; khi tín hiệu cắt mức trigger (sau lúc bấm), đồ thị **tự dừng đúng khung đó** (trigger ở mép trái, giữ đủ mẫu phía sau để vẽ trọn khung). Có trạng thái Đang chờ / Đã bắt trên nhãn trạng thái, HUD và nút (Sẵn sàng → Đang chờ… → Bắt lại), rung nhẹ khi bắt được (nếu thiết bị hỗ trợ). Bấm Sẵn sàng lần nữa để hủy chờ; Tạm dừng khi đang chờ thì hủy chờ.
+- **Mức và sườn trigger** cho cả hai chế độ: thanh trượt mức (đơn vị u), chọn sườn lên/xuống, **vạch cam kéo được** trên đồ thị. Mặc định mức 0, sườn lên = hành vi của v2.0.0.
+- **Con trỏ đo kéo được**: thời gian A, B (Δt, 1/Δt; ở "Đo tay" thêm n → f = n/Δt) và biên độ C, D (ΔU). Kéo bằng chuột/ngón tay/bút, bấm chỗ trống để đưa vạch gần nhất tới đó, bàn phím (phím 1–5 chọn vạch, mũi tên dịch, Shift = bước lớn). Dùng được cả khi sóng đang chạy; vị trí giữ nguyên khi Tạm dừng/Tiếp tục, gập/mở máy. Thay cho kiểu "bấm 2 điểm khi Freeze" của v2.0.0.
+- **Bảng đo kiểm định tự động.** Nhập tay f chuẩn rồi bấm **Đo tự động**: máy tự ghi 3–30 lần (mỗi 0,4 s, chỉ khi tín hiệu đủ rõ), tự bắt đầu thu nếu chưa thu, tạm dừng khi Tạm dừng, báo Hết thời gian sau 20 s nếu tín hiệu không ổn định. Thêm cột độ rõ NSDF, **độ lệch chuẩn** của f_tb, **ngưỡng Đạt chỉnh được** (mặc định 5 %). Chế độ **thủ công** của v2.0.0 giữ nguyên (chọn ở "Cách ghi bảng đo"); cột f đo tay chỉ hiện khi có dữ liệu.
+- **Giao diện co giãn / máy gập**: 1 cột + đồ thị và nút dính phía trên (điện thoại, màn hình ngoài máy gập, máy tính bảng dọc), 2 cột khi đủ rộng (máy gập mở, Trifold, máy tính), tư thế gập nửa dùng `device-posture` (đồ thị nửa trên). Canvas vẽ theo kích thước thật × devicePixelRatio, vẽ lại bằng `ResizeObserver` nên gập/mở/xoay không mất trạng thái. Vùng bấm ≥ 44 px trên màn hình cảm ứng, vùng an toàn (`safe-area`), `100dvh`, bảng đo thành thẻ khi hẹp, tôn trọng `prefers-reduced-motion`. Các ô điều khiển thành mục có thể thu gọn.
+- **Ngăn kéo điều khiển ☰ (góc trên bên trái, mọi thiết bị).** Màn hình chính chỉ còn đồ thị, Thu/Tạm dừng/Sẵn sàng, thẻ số đo và bảng kiểm định; cài đặt gom vào 5 nhóm (Nguồn âm, Thang đo, Trigger, Con trỏ đo, Giao diện & ngôn ngữ), mỗi lần mở một nhóm. Esc / Đóng / bấm ra ngoài để đóng, focus trả về nút ☰, ngăn kéo đóng thì không focus được (`inert`). Màn hình ≥ 1000 px: ngăn kéo ghim, đẩy nội dung, đồ thị không bị che; nhỏ hơn: trượt phủ lên có nền mờ. Thanh phát/tua file chuyển ra cạnh nút Thu để vẫn dùng được khi ngăn kéo đóng. Nút đổi ngôn ngữ và giao diện chuyển vào ngăn kéo nên thanh tiêu đề trên điện thoại gọn lại, đồ thị lên sát đầu trang.
+- **Phím tắt** Space / R / A; **giữ màn hình sáng** khi đang đo (Wake Lock).
+
+### Lỗi đã tìm và sửa trong lúc làm / Bugs found while building
+1. Nút "Đo tự động" nằm trong bảng đo đang thu gọn nên không thấy được → bảng đo nay mở sẵn.
+2. Vạch mức trigger nằm ngoài màn hình (mức cao hơn biên độ) không kéo được → vạch dính mép như lúc vẽ nên vẫn kéo xuống được.
+3. Khi con trỏ A/B cắt vạch mức trigger, ngón tay kéo nhầm vạch trigger → con trỏ A–D được ưu tiên.
+4. Ngưỡng nhỏ (vd. 0,0001 %) hiển thị thành "≤ 0%" do làm tròn 2 chữ số → hiển thị 3 chữ số có nghĩa.
+5. Nhãn mức trigger đè lên nhãn "t (ms)" → chuyển sang cạnh mũi tên bên trái.
+   (Khi làm ngăn kéo) Thẻ số đo bị chia 3 cột làm đồ thị hẹp, thanh tiêu đề chiếm gần nửa màn hình điện thoại → sửa thứ tự CSS, chuyển ngôn ngữ/giao diện vào ngăn kéo.
+6. Khung Single đã bắt: biên độ tự chỉnh đo trên phần cuối bộ đệm (sau tiếng) thay vì khung đang hiển thị → nay đo đúng khung bắt đầu từ điểm trigger.
+
+### Đã kiểm tra / Verified
+- **Chromium thật (Playwright)**, nguồn âm mẫu, micro giả và file: 72 kiểm tra tự động đều đạt (26 đo/bảng/con trỏ, 28 Single, 18 ngăn kéo) — đo f = 440,0 Hz; đo tự động ghi đủ 5 lần, δ và độ lệch chuẩn, ngưỡng đổi kết luận, CSV; Single bắt đúng điểm cắt u = 0,2 (nội suy khớp ±0,00001) cả sườn lên và xuống, chờ khi mức cao hơn biên độ, bắt đúng một đợt tiếng Fumo thật (trước điểm trigger chưa có sườn nào vượt mức, biên độ tự chỉnh khớp 0,800); kéo A/B/C/D, phím, ΔU = |C−D|/gain; Đo tay f = n/Δt; các tình huống tạm dừng, dừng giữa chừng, hết thời gian; đổi ngôn ngữ; không có lỗi console.
+- **Cảm ứng** (CDP): ngón tay kéo vạch A theo đúng vị trí và không cuộn trang; chạm chỗ trống đưa vạch gần nhất tới đó.
+- **Gập/mở**: đổi 360×800 ↔ 884×797 khi đang đo và đang dừng hình: vẫn đang đo, dừng hình, vị trí con trỏ và Δt không đổi, canvas vẽ lại đúng kích thước.
+- Bố cục ở 360×800, 390×844 (điện thoại), 884×797 (kiểu Z Fold mở), 1080×792 (kiểu Trifold), 768×1024 (máy tính bảng dọc), 990×824 với tư thế gập nửa giả lập: không tràn ngang; kiểm tra bằng ảnh chụp màn hình.
+- **Chưa thử trên Galaxy Z Fold / Trifold hay điện thoại thật**, chưa thử Firefox và Safari. Nên chạy thử trên máy thật (HTTPS) trước khi nộp.
+
 ## v2.0.0 — bản chính thức / official release
 
 Gộp toàn bộ v2.0.0-beta.1 → beta.4 (xem các mục bên dưới) và thêm:
