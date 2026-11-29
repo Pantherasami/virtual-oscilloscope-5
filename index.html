@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-Dao động ký ảo (Virtual Oscilloscope) v2.1.0
+Dao động ký ảo (Virtual Oscilloscope) v2.2.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -29,7 +29,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <div class="brand">
         <button id="menuBtn" class="menu-btn" type="button" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="bMenu"></span></button>
         <div>
-          <div class="title-row"><h1>Virtual Oscilloscope</h1><span class="ver">v2.1.0</span></div>
+          <div class="title-row"><h1>Virtual Oscilloscope</h1><span class="ver">v2.2.0</span></div>
           <p class="subtitle" data-i18n="subtitle"></p>
         </div>
       </div>
@@ -61,40 +61,34 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </div>
 
         <section class="readout">
-          <div class="card"><span class="k" data-i18n="kFreq"></span><span class="v"><b id="freq">—</b> <small>Hz</small></span><span class="sub" id="clarityInfo"></span></div>
-          <div class="card"><span class="k" data-i18n="kPeriod"></span><span class="v"><b id="period">—</b> <small>ms</small></span><span class="sub" data-i18n="subPar"></span></div>
-          <div class="card"><span class="k" data-i18n="kNote"></span><span class="v"><b id="noteName">—</b></span><span class="sub" id="noteSub">—</span></div>
-          <div class="card"><span class="k" data-i18n="kCells"></span><span class="v"><b id="cells">—</b> <small data-i18n="uCells"></small></span><span class="sub" id="cellsFormula"></span></div>
-          <div class="card"><span class="k" data-i18n="kTrig"></span><span class="v"><b id="trig">—</b></span><span class="sub" id="samplesPerDiv"></span></div>
-          <div class="card" id="curCard" hidden><span class="k" data-i18n="kCur"></span><span class="v"><b id="curDt">—</b> <small>ms</small></span><span class="sub" id="curSub1"></span><span class="sub" id="curSub2"></span>
-            <label class="nrow" id="nRow"><span data-i18n="lblN"></span><input id="nCyc" type="number" min="1" max="50" step="1" value="1"></label></div>
+          <div class="big">
+            <div class="card"><span class="k" data-i18n="kFreq"></span><span class="v"><b id="freq">—</b> <small>Hz</small></span><span class="sub" id="clarityInfo"></span></div>
+            <div class="card"><span class="k" data-i18n="kPeriod"></span><span class="v"><b id="period">—</b> <small>ms</small></span></div>
+            <div class="card"><span class="k" data-i18n="kNote"></span><span class="v"><b id="noteName">—</b></span><span class="sub" id="noteSub">—</span></div>
+          </div>
+          <label class="nrow card" id="nRow" hidden><span data-i18n="lblN"></span><input id="nCyc" type="number" min="1" max="50" step="1" value="1"></label>
+          <button id="chk" class="chip" type="button" hidden></button>
+          <details class="more">
+            <summary data-i18n="pMore"></summary>
+            <div class="detail-grid">
+              <div class="card"><span class="k" data-i18n="kCells"></span><span class="v"><b id="cells">—</b> <small data-i18n="uCells"></small></span><span class="sub" id="cellsFormula"></span></div>
+              <div class="card"><span class="k" data-i18n="kTrig"></span><span class="v"><b id="trig">—</b></span><span class="sub" id="samplesPerDiv"></span></div>
+              <div class="card" id="curCard" hidden><span class="k" data-i18n="kCur"></span><span class="v"><b id="curDt">—</b> <small>ms</small></span><span class="sub" id="curSub1"></span><span class="sub" id="curSub2"></span></div>
+            </div>
+          </details>
         </section>
 
-        <details class="panel" id="logPanel" open>
-          <summary data-i18n="pLog"></summary>
-          <div class="fields">
-            <label class="field"><span data-i18n="fRef"></span><input id="refHz" type="number" min="0" step="0.01" inputmode="decimal"></label>
-            <label class="field"><span data-i18n="fThresh"></span><input id="thresh" type="number" min="0.1" max="50" step="0.1" value="5" inputmode="decimal"></label>
-            <label class="field wide"><span data-i18n="fLogMode"></span>
-              <select id="logMode"><option value="auto" data-i18n="lmAuto"></option><option value="manual" data-i18n="lmManual"></option></select></label>
-            <label class="field" id="runsField"><span data-i18n="fRuns"></span><input id="nRuns" type="number" min="3" max="30" step="1" value="5" inputmode="numeric"></label>
-            <div class="btnrow wide">
-              <button id="logRun" class="tbtn primary" type="button"></button>
-              <button id="logAdd" class="tbtn" type="button" data-i18n="bAdd"></button>
-              <button id="logClear" class="tbtn" type="button" data-i18n="bClear"></button>
-              <button id="logCsv" class="tbtn" type="button" data-i18n="bCsv"></button>
-            </div>
-          </div>
-          <p id="logProg" class="logprog" role="status" hidden></p>
-          <div class="tablewrap"><table class="logt"><thead><tr id="logHead"></tr></thead><tbody id="logBody"></tbody></table></div>
-          <p id="logSummary" class="logsum"></p>
-        </details>
       <p id="info" class="info-bar"></p>
     </div>
 
     <div id="scrim" class="scrim" hidden></div>
     <aside id="drawer" class="drawer" aria-labelledby="drawerTitle" inert>
       <div class="drawer-head"><h2 id="drawerTitle" data-i18n="pDrawer"></h2><button id="drawerClose" class="tbtn" type="button" data-i18n="bClose"></button></div>
+      <div class="tabs" role="tablist">
+        <button id="tabSettings" class="tab" type="button" role="tab" aria-selected="true" aria-controls="paneSettings" data-tab="settings" data-i18n="tabSettings"></button>
+        <button id="tabCheck" class="tab" type="button" role="tab" aria-selected="false" aria-controls="paneCheck" data-tab="check" data-i18n="tabCheck"></button>
+      </div>
+      <div id="paneSettings" class="pane" role="tabpanel" aria-labelledby="tabSettings" data-tab="settings">
         <details class="panel">
           <summary data-i18n="pTest"></summary>
           <div class="fields">
@@ -157,6 +151,34 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="fumo">FUMO</option></select></label>
         </div>
       </details>
+      </div>
+      <div id="paneCheck" class="pane" role="tabpanel" aria-labelledby="tabCheck" data-tab="check" hidden>
+        <p class="hint" data-i18n="hintCheck"></p>
+        <label class="field"><span data-i18n="fRef"></span><input id="refHz" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <div class="btnrow">
+          <button id="logRun" class="tbtn primary big" type="button"></button>
+          <button id="logAdd" class="tbtn big" type="button" data-i18n="bAdd"></button>
+        </div>
+        <p id="logProg" class="logprog" role="status" hidden></p>
+        <div id="logSummary" class="result" aria-live="polite"><b id="resBadge" class="badge" hidden></b><span id="resText"></span></div>
+        <details class="panel opts">
+          <summary data-i18n="pOpts"></summary>
+          <div class="fields">
+            <label class="field wide"><span data-i18n="fLogMode"></span>
+              <select id="logMode"><option value="auto" data-i18n="lmAuto"></option><option value="manual" data-i18n="lmManual"></option></select></label>
+            <label class="field" id="runsField"><span data-i18n="fRuns"></span><input id="nRuns" type="number" min="3" max="30" step="1" value="5" inputmode="numeric"></label>
+            <label class="field"><span data-i18n="fThresh"></span><input id="thresh" type="number" min="0.1" max="50" step="0.1" value="5" inputmode="decimal"></label>
+          </div>
+        </details>
+        <details class="panel tblbox" id="tblBox">
+          <summary id="tblSum"></summary>
+          <div class="tablewrap"><table class="logt"><thead><tr id="logHead"></tr></thead><tbody id="logBody"></tbody></table></div>
+          <div class="btnrow">
+            <button id="logClear" class="tbtn" type="button" data-i18n="bClear"></button>
+            <button id="logCsv" class="tbtn" type="button" data-i18n="bCsv"></button>
+          </div>
+        </details>
+      </div>
     </aside>
 
     <footer class="site-footer"><p data-i18n-html="ftLic"></p></footer>

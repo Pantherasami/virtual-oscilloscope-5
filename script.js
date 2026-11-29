@@ -1,5 +1,5 @@
 /*
-Dao động ký ảo (Virtual Oscilloscope) v2.1.0
+Dao động ký ảo (Virtual Oscilloscope) v2.2.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -360,12 +360,23 @@ const I18N = {
   thDH: ['δ tay (%)', 'δ manual (%)'],
   lgEmpty: ['Chưa có lần đo nào. Bấm "Đo tự động" (hoặc "Ghi lần đo" ở chế độ thủ công).', 'No measurements yet. Press "Run automatic" (or "Log measurement" in manual mode).'],
   lgNoRef: ['Nhập tần số chuẩn để tính sai số δ.', 'Enter a reference frequency to compute the error δ.'],
-  lgSum: ['f_tb ({n} lần, f chuẩn = {r} Hz) = {f}{sd} Hz · δ = {d}% · {ok}', 'f_avg ({n} runs, f ref = {r} Hz) = {f}{sd} Hz · δ = {d}% · {ok}'],
+  lgSum: ['f_tb ({n} lần, f chuẩn = {r} Hz) = {f}{sd} Hz · δ = {d}%', 'f_avg ({n} runs, f ref = {r} Hz) = {f}{sd} Hz · δ = {d}%'],
   lgOk: ['Đạt (≤ {th}%)', 'Pass (≤ {th}%)'],
   lgNo: ['Chưa đạt (> {th}%)', 'Not yet (> {th}%)'],
   snapTxt: ['f = {f} Hz · T = {T} ms · {c} ô/chu kỳ · {ms} ms/ô · {time}', 'f = {f} Hz · T = {T} ms · {c} div/period · {ms} ms/div · {time}'],
   // ===== v2.1.0 =====
   bMenu: ['Điều khiển', 'Controls'],
+  // v2.2.0: tab Kiểm định, chip, thẻ kết quả
+  tabSettings: ['Cài đặt', 'Settings'],
+  tabCheck: ['Kiểm định', 'Verify'],
+  hintCheck: ['Nhập tần số chuẩn → bấm Đo tự động → đọc kết quả. Muốn ghi từng lần bằng tay, mở "Tùy chọn".', 'Enter the reference frequency → press Run automatic → read the verdict. To log by hand, open "Options".'],
+  pOpts: ['Tùy chọn (cách ghi, số lần, ngưỡng)', 'Options (mode, runs, threshold)'],
+  pTable: ['Bảng chi tiết ({n} dòng)', 'Detail table ({n} rows)'],
+  pMore: ['Chi tiết đo', 'Measurement details'],
+  chipRun: ['Kiểm định: đang đo {g}/{n}…', 'Verify: measuring {g}/{n}…'],
+  chipRes: ['Kiểm định: {ok} · δ = {d}%', 'Verify: {ok} · δ = {d}%'],
+  passShort: ['Đạt', 'Pass'],
+  failShort: ['Chưa đạt', 'Not yet'],
   pSettings: ['Giao diện & ngôn ngữ', 'Theme & language'],
   fLang: ['Ngôn ngữ (bấm để đổi VI / EN)', 'Language (press to switch VI / EN)'],
   pDrawer: ['Điều khiển', 'Controls'],
@@ -412,8 +423,8 @@ const I18N = {
   lpStopped: ['Đã dừng ở {g}/{n} lần đo.', 'Stopped at {g}/{n}.'],
   thClar: ['Độ rõ (%)', 'Clarity (%)'],
   ftLic: [
-    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v2.1.0',
-    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v2.1.0'
+    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v2.2.0',
+    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v2.2.0'
   ]
 };
 
@@ -841,6 +852,8 @@ let lastGain = 4, curTUser = false, drag = null, wakeLock = null;
 let autoRun = null, lastRun = null;             // đo tự động: đang chạy / kết quả lần chạy gần nhất
 const cur = { A: 2, B: 6, C: 0.5, D: -0.5, active: 'A' };   // A, B: vị trí theo ô (0–10); C, D: tỉ lệ nửa chiều cao (−1…+1)
 const logRows = [];
+let lastVerdict = null;                         // kết luận gần nhất của bảng kiểm định
+let curTab = 'settings';                        // tab đang mở trong ngăn kéo
 
 const pitch = () => Number($('pitch').value);
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -1290,7 +1303,6 @@ function pushLog(row) {
 function addLog() {
   if (!(lastRes && lastRes.f)) { $('msg').textContent = t('eNoF'); return; }
   $('msg').textContent = '';
-  $('logPanel').open = true;
   pushLog({ src: srcLabel(), ref: parseFloat($('refHz').value) || null, f: lastRes.f, fm: lastMan ? lastMan.f : null, cl: lastRes.clarity });
 }
 
@@ -1308,7 +1320,6 @@ async function startAutoRun() {
   $('nRuns').value = need;
   autoRun = { need, got: 0, t0: performance.now(), next: 0, ref: parseFloat($('refHz').value) || null, src: srcLabel() };
   lastRun = null;
-  $('logPanel').open = true;
   refresh();
 }
 
@@ -1341,6 +1352,8 @@ function updateRunUI() {
   else if (lastRun && auto) txt = t(lastRun.key, { g: lastRun.g, n: lastRun.n });
   $('logProg').textContent = txt;
   $('logProg').hidden = !txt;
+  $('logProg').dataset.state = autoRun ? 'run' : 'done';
+  updateChip();
 }
 
 function renderLog() {
@@ -1358,20 +1371,42 @@ function renderLog() {
       td.dataset.label = t(k);   // màn hình hẹp: mỗi dòng thành một thẻ, nhãn cột lấy từ đây
     });
   });
-  const sum = $('logSummary');
-  sum.className = 'logsum';
-  if (!logRows.length) { sum.textContent = t('lgEmpty'); return; }
-  const last = logRows[logRows.length - 1];
-  if (!last.ref) { sum.textContent = t('lgNoRef'); return; }
-  const grp = logRows.filter(r => r.ref === last.ref);
-  const n = grp.length;
-  const avg = grp.reduce((a, r) => a + r.f, 0) / n;
-  const sd = n > 1 ? Math.sqrt(grp.reduce((a, r) => a + (r.f - avg) * (r.f - avg), 0) / (n - 1)) : null;
-  const d = delta(avg, last.ref);
-  const th = threshold();
-  const pass = d <= th;
-  sum.textContent = t('lgSum', { n, r: last.ref, f: avg.toFixed(2), sd: sd === null ? '' : ' ± ' + sd.toFixed(2), d: d.toFixed(2), ok: t(pass ? 'lgOk' : 'lgNo', { th: Number(th.toPrecision(3)) }) });
-  sum.classList.add(pass ? 'ok' : 'fail');
+  $('tblSum').textContent = t('pTable', { n: logRows.length });
+  const box = $('logSummary'), badge = $('resBadge'), msg = $('resText');
+  box.className = 'result';
+  badge.hidden = true;
+  lastVerdict = null;
+  if (!logRows.length) msg.textContent = t('lgEmpty');
+  else {
+    const last = logRows[logRows.length - 1];
+    if (!last.ref) msg.textContent = t('lgNoRef');
+    else {
+      const grp = logRows.filter(r => r.ref === last.ref);
+      const n = grp.length;
+      const avg = grp.reduce((a, r) => a + r.f, 0) / n;
+      const sd = n > 1 ? Math.sqrt(grp.reduce((a, r) => a + (r.f - avg) * (r.f - avg), 0) / (n - 1)) : null;
+      const d = delta(avg, last.ref);
+      const th = threshold();
+      const pass = d <= th;
+      badge.hidden = false;
+      badge.textContent = t(pass ? 'lgOk' : 'lgNo', { th: Number(th.toPrecision(3)) });
+      box.classList.add(pass ? 'ok' : 'fail');
+      msg.textContent = t('lgSum', { n, r: last.ref, f: avg.toFixed(2), sd: sd === null ? '' : ' ± ' + sd.toFixed(2), d: d.toFixed(2) });
+      lastVerdict = { pass, d };
+    }
+  }
+  updateChip();
+}
+
+// Chip trên màn hình chính: tiến độ đo tự động hoặc kết luận gần nhất; bấm vào để mở tab Kiểm định
+function updateChip() {
+  const chip = $('chk');
+  let txt = '', cls = '';
+  if (autoRun) { txt = t('chipRun', { g: autoRun.got, n: autoRun.need }); cls = 'run'; }
+  else if (lastVerdict) { txt = t('chipRes', { ok: t(lastVerdict.pass ? 'passShort' : 'failShort'), d: lastVerdict.d.toFixed(2) }); cls = lastVerdict.pass ? 'ok' : 'fail'; }
+  chip.hidden = !txt;
+  chip.textContent = txt;
+  chip.className = 'chip ' + cls;
 }
 
 function downloadCsv() {
@@ -1489,8 +1524,14 @@ document.addEventListener('keydown', e => {
   else if (k === 'a' && isSingle() && audioCtx) { onArm(); e.preventDefault(); }
 });
 
-// ===== Ngăn kéo điều khiển (☰): mỗi lần chỉ mở một nhóm cho gọn; Esc / bấm ra ngoài để đóng =====
-function setDrawer(open) {
+// ===== Ngăn kéo điều khiển (☰): 2 tab (Cài đặt | Kiểm định); mỗi lần chỉ mở một nhóm cài đặt; Esc / bấm ra ngoài để đóng =====
+function setTab(name) {
+  curTab = name === 'check' ? 'check' : 'settings';
+  document.querySelectorAll('#drawer .tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === curTab)));
+  document.querySelectorAll('#drawer .pane').forEach(p => { p.hidden = p.dataset.tab !== curTab; });
+}
+function setDrawer(open, tab) {
+  if (tab) setTab(tab);
   $('drawer').classList.toggle('open', open);
   $('drawer').inert = !open;
   $('scrim').hidden = !open;
@@ -1503,9 +1544,20 @@ const drawerOpen = () => $('drawer').classList.contains('open');
 $('menuBtn').addEventListener('click', () => setDrawer(!drawerOpen()));
 $('drawerClose').addEventListener('click', () => setDrawer(false));
 $('scrim').addEventListener('click', () => setDrawer(false));
+$('chk').addEventListener('click', () => setDrawer(true, 'check'));
+document.querySelectorAll('#drawer .tab').forEach(b => {
+  b.addEventListener('click', () => setTab(b.dataset.tab));
+  b.addEventListener('keydown', e => {   // ← → chuyển tab (chuẩn ARIA)
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const other = document.querySelector(`#drawer .tab[data-tab="${b.dataset.tab === 'settings' ? 'check' : 'settings'}"]`);
+    setTab(other.dataset.tab);
+    other.focus();
+    e.preventDefault();
+  });
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerOpen()) setDrawer(false); });
-document.querySelectorAll('#drawer details.panel').forEach(d => d.addEventListener('toggle', () => {
-  if (d.open) document.querySelectorAll('#drawer details.panel').forEach(o => { if (o !== d) o.open = false; });
+document.querySelectorAll('#drawer details.panel:not(.opts):not(.tblbox)').forEach(d => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('#drawer details.panel:not(.opts):not(.tblbox)').forEach(o => { if (o !== d) o.open = false; });
 }));
 
 $('btn').addEventListener('click', () => (audioCtx ? stop() : start()));
