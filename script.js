@@ -1,5 +1,5 @@
 /*
-Dao động ký ảo (Virtual Oscilloscope) v2.2.0
+Dao động ký ảo (Virtual Oscilloscope) v2.3.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -365,9 +365,9 @@ const I18N = {
   lgNo: ['Chưa đạt (> {th}%)', 'Not yet (> {th}%)'],
   snapTxt: ['f = {f} Hz · T = {T} ms · {c} ô/chu kỳ · {ms} ms/ô · {time}', 'f = {f} Hz · T = {T} ms · {c} div/period · {ms} ms/div · {time}'],
   // ===== v2.1.0 =====
-  bMenu: ['Điều khiển', 'Controls'],
+  bMenu: ['Công cụ đo', 'Tools'],
   // v2.2.0: tab Kiểm định, chip, thẻ kết quả
-  tabSettings: ['Cài đặt', 'Settings'],
+  tabTools: ['Trigger & con trỏ', 'Trigger & cursors'],
   tabCheck: ['Kiểm định', 'Verify'],
   hintCheck: ['Nhập tần số chuẩn → bấm Đo tự động → đọc kết quả. Muốn ghi từng lần bằng tay, mở "Tùy chọn".', 'Enter the reference frequency → press Run automatic → read the verdict. To log by hand, open "Options".'],
   pOpts: ['Tùy chọn (cách ghi, số lần, ngưỡng)', 'Options (mode, runs, threshold)'],
@@ -377,10 +377,56 @@ const I18N = {
   chipRes: ['Kiểm định: {ok} · δ = {d}%', 'Verify: {ok} · δ = {d}%'],
   passShort: ['Đạt', 'Pass'],
   failShort: ['Chưa đạt', 'Not yet'],
-  pSettings: ['Giao diện & ngôn ngữ', 'Theme & language'],
-  fLang: ['Ngôn ngữ (bấm để đổi VI / EN)', 'Language (press to switch VI / EN)'],
-  pDrawer: ['Điều khiển', 'Controls'],
+  pDrawer: ['Công cụ đo', 'Measurement tools'],
   bClose: ['Đóng', 'Close'],
+  // v2.3.0: hướng dẫn sử dụng, tab Trigger & con trỏ
+  bHelp: ['Hướng dẫn', 'Guide'],
+  helpTitle: ['Hướng dẫn sử dụng', 'User guide'],
+  helpBody: [`<h3>Bắt đầu nhanh</h3>
+<ol>
+<li>Ở khung <b>Test · Nguồn âm</b>, chọn nguồn: <b>Micro</b>, <b>File âm thanh</b> hoặc một âm mẫu. Micro cần trang chạy bằng HTTPS (hoặc localhost) và bạn phải cho phép trình duyệt dùng micro.</li>
+<li>Bấm <b>Thu âm</b>. Sóng hiện đứng yên trên đồ thị; đọc <b>f</b> (tần số), <b>T</b> (chu kì) và nốt nhạc ngay dưới đồ thị.</li>
+<li>Ở khung <b>Thang đo</b>, chỉnh <b>Thang thời gian</b> (ms/ô) cho vừa 2–3 chu kì; bật <b>Tự động chỉnh biên độ</b> để sóng luôn vừa khung.</li>
+<li>Bấm <b>Tạm dừng</b> để giữ khung hình, <b>Tiếp tục</b> để chạy lại. <b>Lưu ảnh PNG</b> lưu đồ thị kèm số đo.</li>
+</ol>
+<h3>Đọc màn hình</h3>
+<p>Lưới 10 × 8 ô. Trục dọc ở mép trái là gốc thời gian (điểm trigger); số dưới trục ngang là ms. Vạch đứt "1T" cho biết một chu kì chiếm bao nhiêu ô. "Đã khóa" nghĩa là sóng đứng yên theo trigger; "Tự do" nghĩa là chưa tìm được sườn trigger nên sóng có thể trôi.</p>
+<h3>Đo bằng con trỏ</h3>
+<p>Mở <b>☰ Công cụ đo → Trigger &amp; con trỏ</b> và bật con trỏ. Kéo <b>A, B</b> để đo Δt (và 1/Δt); kéo <b>C, D</b> để đo ΔU. Hoặc chọn <b>Đo tay</b> ở khung Thang đo rồi nhập số chu kì <b>n</b> giữa A và B: T = Δt/n, f = n/Δt.</p>
+<h3>Bắt một sự kiện (Single)</h3>
+<p>Ở mục <b>Trigger</b>, chọn <b>Một lần (Single)</b>, kéo vạch cam trên đồ thị (hoặc thanh trượt) tới mức cao hơn nhiễu nền, rồi bấm <b>Sẵn sàng</b>. Khi tín hiệu cắt mức, đồ thị tự dừng; bấm <b>Bắt lại</b> cho lần sau.</p>
+<h3>Kiểm định độ chính xác</h3>
+<p>Mở <b>☰ Công cụ đo → Kiểm định</b>, nhập tần số chuẩn (âm mẫu có sẵn thì tự điền) rồi bấm <b>Đo tự động</b>. Máy ghi 3–30 lần và cho kết luận <b>Đạt / Chưa đạt</b> theo ngưỡng sai số. Mở <i>Bảng chi tiết</i> để xem từng dòng và tải CSV.</p>
+<h3>Phím tắt</h3>
+<p><kbd>Space</kbd> Tạm dừng/Tiếp tục · <kbd>R</kbd> Thu/Dừng · <kbd>A</kbd> Sẵn sàng (Single). Trên đồ thị: phím <kbd>1</kbd>–<kbd>5</kbd> chọn A, B, C, D hoặc mức trigger, mũi tên để dịch (giữ <kbd>Shift</kbd> để dịch nhanh).</p>
+<h3>Mẹo</h3>
+<ul>
+<li>Đo bằng micro: để nguồn âm gần micro, hạn chế ồn nền. Tiếng có nhiều họa âm (nhạc cụ, giọng nói) khó đo hơn âm sin.</li>
+<li>Kết quả phụ thuộc tần số lấy mẫu của thiết bị (hiện ở dòng thông tin dưới đồ thị).</li>
+<li>Single dừng hình chậm hơn sự kiện tối đa một bề rộng màn hình.</li>
+</ul>`, `<h3>Quick start</h3>
+<ol>
+<li>In the <b>Test · Sound source</b> box, pick a source: <b>Microphone</b>, <b>Audio file</b> or a test sound. The microphone needs the page to run over HTTPS (or localhost) and your permission in the browser.</li>
+<li>Press <b>Record</b>. The wave holds still on the scope; read <b>f</b> (frequency), <b>T</b> (period) and the musical note right below it.</li>
+<li>In the <b>Scale</b> box, set the <b>Time base</b> (ms/div) so 2–3 periods fit; keep <b>Auto amplitude</b> on so the wave always fits the screen.</li>
+<li>Press <b>Pause</b> to hold the frame and <b>Resume</b> to run again. <b>Save PNG</b> saves the scope with the readings.</li>
+</ol>
+<h3>Reading the screen</h3>
+<p>The grid is 10 × 8 divisions. The vertical axis at the left edge is time zero (the trigger point); numbers under the horizontal axis are ms. The dashed "1T" line shows how many divisions one period takes. "Locked" means the wave is held steady by the trigger; "Free" means no trigger edge was found, so the wave may drift.</p>
+<h3>Measuring with cursors</h3>
+<p>Open <b>☰ Tools → Trigger &amp; cursors</b> and switch the cursors on. Drag <b>A, B</b> to measure Δt (and 1/Δt); drag <b>C, D</b> to measure ΔU. Or choose <b>Manual</b> in the Scale box and enter the number of periods <b>n</b> between A and B: T = Δt/n, f = n/Δt.</p>
+<h3>Catching one event (Single)</h3>
+<p>Under <b>Trigger</b>, choose <b>Single</b>, drag the orange line on the scope (or the slider) to a level above the background noise, then press <b>Arm</b>. When the signal crosses the level the scope freezes by itself; press <b>Re-arm</b> for the next one.</p>
+<h3>Checking accuracy</h3>
+<p>Open <b>☰ Tools → Verify</b>, type the reference frequency (filled in for built-in test sounds) and press <b>Run automatic</b>. The app logs 3–30 measurements and gives a <b>Pass / Not yet</b> verdict against the error threshold. Open <i>Detail table</i> to see every row and download the CSV.</p>
+<h3>Shortcuts</h3>
+<p><kbd>Space</kbd> Pause/Resume · <kbd>R</kbd> Record/Stop · <kbd>A</kbd> Arm (Single). On the scope: keys <kbd>1</kbd>–<kbd>5</kbd> pick A, B, C, D or the trigger level, arrow keys move it (hold <kbd>Shift</kbd> for big steps).</p>
+<h3>Tips</h3>
+<ul>
+<li>With the microphone, keep the sound source close and the room quiet. Sounds with many harmonics (instruments, voice) are harder to measure than a sine wave.</li>
+<li>Results depend on your device sample rate (shown in the info line under the scope).</li>
+<li>Single freezes up to one screen width after the event.</li>
+</ul>`],
   pTrig: ['Trigger', 'Trigger'],
   fTrigMode: ['Chế độ trigger', 'Trigger mode'],
   tmAuto: ['Tự động (chạy liên tục)', 'Auto (continuous)'],
@@ -423,8 +469,8 @@ const I18N = {
   lpStopped: ['Đã dừng ở {g}/{n} lần đo.', 'Stopped at {g}/{n}.'],
   thClar: ['Độ rõ (%)', 'Clarity (%)'],
   ftLic: [
-    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v2.2.0',
-    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v2.2.0'
+    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v2.3.0',
+    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v2.3.0'
   ]
 };
 
@@ -853,7 +899,7 @@ let autoRun = null, lastRun = null;             // đo tự động: đang chạ
 const cur = { A: 2, B: 6, C: 0.5, D: -0.5, active: 'A' };   // A, B: vị trí theo ô (0–10); C, D: tỉ lệ nửa chiều cao (−1…+1)
 const logRows = [];
 let lastVerdict = null;                         // kết luận gần nhất của bảng kiểm định
-let curTab = 'settings';                        // tab đang mở trong ngăn kéo
+let curTab = 'tools';                           // tab đang mở trong ngăn kéo
 
 const pitch = () => Number($('pitch').value);
 const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -1516,7 +1562,7 @@ canvas.addEventListener('keydown', e => {
 
 // Phím tắt toàn trang (không kích hoạt khi đang gõ hoặc đang đứng trên nút/ô chọn): Space = Tạm dừng/Tiếp tục, R = Thu/Dừng, A = Sẵn sàng
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target === canvas) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target === canvas || $('help').open) return;
   if (/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY|A)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   const k = e.key.toLowerCase();
   if (k === ' ' && audioCtx) { toggleFreeze(); e.preventDefault(); }
@@ -1524,9 +1570,9 @@ document.addEventListener('keydown', e => {
   else if (k === 'a' && isSingle() && audioCtx) { onArm(); e.preventDefault(); }
 });
 
-// ===== Ngăn kéo điều khiển (☰): 2 tab (Cài đặt | Kiểm định); mỗi lần chỉ mở một nhóm cài đặt; Esc / bấm ra ngoài để đóng =====
+// ===== Ngăn kéo công cụ đo (☰): 2 tab (Trigger & con trỏ | Kiểm định); Esc / bấm ra ngoài để đóng =====
 function setTab(name) {
-  curTab = name === 'check' ? 'check' : 'settings';
+  curTab = name === 'check' ? 'check' : 'tools';
   document.querySelectorAll('#drawer .tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === curTab)));
   document.querySelectorAll('#drawer .pane').forEach(p => { p.hidden = p.dataset.tab !== curTab; });
 }
@@ -1549,16 +1595,18 @@ document.querySelectorAll('#drawer .tab').forEach(b => {
   b.addEventListener('click', () => setTab(b.dataset.tab));
   b.addEventListener('keydown', e => {   // ← → chuyển tab (chuẩn ARIA)
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const other = document.querySelector(`#drawer .tab[data-tab="${b.dataset.tab === 'settings' ? 'check' : 'settings'}"]`);
+    const other = document.querySelector(`#drawer .tab[data-tab="${b.dataset.tab === 'tools' ? 'check' : 'tools'}"]`);
     setTab(other.dataset.tab);
     other.focus();
     e.preventDefault();
   });
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerOpen()) setDrawer(false); });
-document.querySelectorAll('#drawer details.panel:not(.opts):not(.tblbox)').forEach(d => d.addEventListener('toggle', () => {
-  if (d.open) document.querySelectorAll('#drawer details.panel:not(.opts):not(.tblbox)').forEach(o => { if (o !== d) o.open = false; });
-}));
+
+// ===== Hướng dẫn sử dụng (hộp thoại <dialog>: Esc đóng, focus bị giữ trong hộp) =====
+$('helpBtn').addEventListener('click', () => $('help').showModal());
+$('helpClose').addEventListener('click', () => $('help').close());
+$('help').addEventListener('click', e => { if (e.target === $('help')) $('help').close(); });   // bấm vào nền mờ để đóng
 
 $('btn').addEventListener('click', () => (audioCtx ? stop() : start()));
 $('freeze').addEventListener('click', toggleFreeze);

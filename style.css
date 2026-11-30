@@ -1,5 +1,5 @@
 /*
-Dao động ký ảo (Virtual Oscilloscope) v2.2.0
+Dao động ký ảo (Virtual Oscilloscope) v2.3.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -38,8 +38,8 @@ h1{margin:0;color:var(--red);font-size:clamp(24px,3.2vw,36px);font-weight:800;le
 .dot.freeze{background:var(--warn);box-shadow:0 0 8px var(--warn)}
 .inline{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.88rem}
 
-.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,24vw,320px);grid-template-areas:"dock readout" "log log" "info info";gap:16px;align-items:start}
-.dock{grid-area:dock}.readout{grid-area:readout;grid-template-columns:1fr}#logPanel{grid-area:log}.info-bar{grid-area:info}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,26vw,340px);grid-template-areas:"dock side" "readout side" "info info";gap:16px;align-items:start}
+.dock{grid-area:dock}.readout{grid-area:readout}.side-col{grid-area:side;display:flex;flex-direction:column;gap:12px;min-width:0}.info-bar{grid-area:info}
 :root{--scope-ar:16/9}
 
 .scope-wrap{position:relative;border:2px solid var(--frame);border-radius:6px;overflow:hidden;background:var(--cvbg)}
@@ -169,8 +169,7 @@ input[type=number]{min-width:0;width:100%}
    Màn hình ngang đủ rộng (máy gập mở hết cỡ, Trifold, máy tính) dùng bố cục 2 cột.
    Ở cột đơn, đồ thị và nút điều khiển dính phía trên (sticky) nên chỉnh thang đo, trigger, con trỏ phía dưới vẫn thấy sóng. */
 @media(max-width:600px),(max-width:900px) and (orientation:portrait),(device-posture:folded) and (orientation:landscape){
-  .layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"dock" "readout" "log" "info"}
-  .readout{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"dock" "readout" "side" "info"}
   :root{--scope-ar:5/3}
 }
 @media(min-width:601px) and (max-width:900px) and (orientation:portrait){
@@ -230,11 +229,10 @@ input[type=number]{min-width:0;width:100%}
 /* Ngăn kéo ghim bên trái ở màn hình 1000–1399 px: thẻ đo xuống dưới đồ thị để đồ thị vẫn rộng */
 @media(min-width:1000px) and (max-width:1399px) and (min-height:520px){
   body.drawer-open{--scope-ar:1.9/1}
-  body.drawer-open .layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"dock" "readout" "log" "info"}
-  body.drawer-open .readout{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.drawer-open .layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"dock" "readout" "side" "info"}
+  body.drawer-open .side-col{display:grid;grid-template-columns:1fr 1fr;align-items:start}
 }
 
-.field .lang-btn{align-self:flex-start}
 @media(max-width:600px){
   .topbar{gap:8px;margin-bottom:8px}
   .brand{gap:10px;flex:1 1 auto}
@@ -245,7 +243,7 @@ input[type=number]{min-width:0;width:100%}
 
 /* ===== Bố cục B: 3 số lớn + chip kiểm định + ngăn kéo 2 tab (Cài đặt | Kiểm định) ===== */
 .readout{display:flex;flex-direction:column;gap:10px}
-.readout .big{display:grid;grid-template-columns:1fr;gap:10px}
+.readout .big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:8px}
 .more>summary{cursor:pointer;color:var(--muted);font-size:.85rem;font-weight:600;padding:4px 0}
 .nrow.card{flex-direction:row;align-items:center;gap:10px;font-size:.9rem;color:var(--text);margin:0}
@@ -282,3 +280,37 @@ input[type=number]{min-width:0;width:100%}
 .tblbox .logt th{white-space:normal;line-height:1.15;vertical-align:bottom;font-size:.72rem}
 .tblbox .logt th,.tblbox .logt td{padding:3px 4px}
 .logprog[data-state=done]{color:var(--muted)}
+
+/* ===== Giao diện/ngôn ngữ/hướng dẫn trên thanh đầu trang; Nguồn âm và Thang đo ở cột bên như trước ===== */
+.top-right{flex-wrap:nowrap}
+.help-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 7px;border:1px solid var(--line);background:var(--card);color:var(--red);border-radius:999px;font:inherit;font-weight:700;cursor:pointer;flex:none}
+.help-btn .q{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:var(--pill-fg);font-weight:800;line-height:1}
+.help-btn:hover{background:var(--red);color:var(--pill-fg)}
+.help-btn:hover .q{background:var(--pill-fg);color:var(--red)}
+.help-btn:focus-visible,.menu-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.side-col .panel>summary{font-size:1rem}
+@media(max-width:900px){.top-right{flex-wrap:wrap}}
+@media(max-width:600px){
+  .top-right{gap:6px 8px;justify-content:space-between}
+  .help-btn{padding:0 7px}
+  .help-btn .lbl{display:none}
+  .inline>span{display:none}
+  .status-pill{font-size:.8rem;padding:5px 10px}
+}
+/* Cột đơn, đủ rộng (máy tính bảng dọc, máy gập nửa): hai khung Nguồn âm / Thang đo đứng cạnh nhau */
+@media(min-width:601px) and (max-width:900px) and (orientation:portrait),(min-width:601px) and (device-posture:folded) and (orientation:landscape){
+  .side-col{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+}
+
+/* Hộp thoại Hướng dẫn sử dụng */
+dialog#help{width:min(720px,94vw);max-height:88vh;max-height:88dvh;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog#help[open]{display:flex;flex-direction:column}
+dialog#help::backdrop{background:rgba(0,0,0,.5)}
+.help-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.help-head h2{margin:0;color:var(--red);font-size:1.15rem}
+.help-body{padding:2px 18px 18px;overflow-y:auto;line-height:1.5;font-size:.95rem}
+.help-body h3{margin:16px 0 4px;color:var(--red);font-size:1rem}
+.help-body p,.help-body ol,.help-body ul{margin:4px 0}
+.help-body ol,.help-body ul{padding-left:1.3em}
+.help-body li{margin:3px 0}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;background:var(--card);font:inherit;font-size:.85em;font-weight:600}

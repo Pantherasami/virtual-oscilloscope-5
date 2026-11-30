@@ -1,11 +1,26 @@
 # Changelog
 
+## v2.3.0
+
+Tiện hơn cho thao tác hằng ngày. Không bỏ tính năng nào.
+
+### Đổi / Changed
+- **Giao diện, ngôn ngữ trở lại thanh đầu trang; Test · Nguồn âm và Thang đo trở lại cột bên cạnh đồ thị** (như trước khi có ngăn kéo), nên chỉnh những thứ hay dùng nhất không cần mở ngăn kéo. Trên điện thoại, hai khung này nằm dưới các số đo và đồ thị vẫn dính phía trên khi cuộn; trên máy tính bảng dọc, hai khung đứng cạnh nhau.
+- **Ngăn kéo ☰ đổi tên thành "Công cụ đo"**, còn 2 tab: **Trigger & con trỏ** (Trigger và Con trỏ đo, mở sẵn cả hai) và **Kiểm định**. Bỏ kiểu "mỗi lần mở một nhóm" vì chỉ còn hai nhóm.
+
+### Thêm / Added
+- **Hướng dẫn sử dụng trong app:** nút **Hướng dẫn** (?) trên thanh đầu trang mở hộp thoại song ngữ VI/EN gồm 7 mục: bắt đầu nhanh, đọc màn hình, đo bằng con trỏ, bắt một sự kiện (Single), kiểm định độ chính xác, phím tắt, mẹo. Esc, nút Đóng hoặc bấm nền mờ để đóng; phím tắt toàn trang tạm tắt khi hộp đang mở.
+
+### Đã kiểm tra / Verified
+- Chromium thật (Playwright): 106 kiểm tra tự động đều đạt (26 đo/bảng/con trỏ, 28 Single, 16 ngăn kéo, 16 tab Kiểm định và chip, 20 thanh đầu trang/Hướng dẫn/bố cục); cảm ứng; bố cục ở 6 cỡ màn hình không tràn ngang.
+- **Chưa thử trên máy gập thật, Firefox và Safari.**
+
 ## v2.2.0
 
 Bố cục phần đo gọn hơn. Không bỏ tính năng nào: mọi điều khiển, chế độ thủ công và các cột CSV vẫn như v2.1.0.
 
 ### Đổi / Changed
-- **Ngăn kéo ☰ có 2 tab: Cài đặt | Kiểm định.** Tab Cài đặt giữ 5 nhóm như cũ; bảng kiểm định chuyển sang tab riêng (trước đó nằm dưới đồ thị).
+- **Ngăn kéo ☰ có 2 tab: Cài đặt | Kiểm định.** Tab Cài đặt giữ 5 nhóm như cũ (Nguồn âm, Thang đo, Trigger, Con trỏ đo, Giao diện & ngôn ngữ); bảng kiểm định chuyển sang tab riêng (trước đó nằm dưới đồ thị).
 - **Tab Kiểm định làm theo từng bước:** nhập f chuẩn → bấm nút lớn **Đo tự động** → đọc thẻ kết quả có huy hiệu **Đạt / Chưa đạt**, f_tb ± độ lệch chuẩn, δ. Tùy chọn (cách ghi, số lần, ngưỡng) và **Bảng chi tiết** (có số dòng) thu gọn sẵn; chế độ thủ công vẫn nằm trong Tùy chọn.
 - **Màn hình chính chỉ còn 3 số lớn (f, T, nốt nhạc).** Các thẻ phụ (số ô, trigger, con trỏ) chuyển vào mục **Chi tiết đo** thu gọn. Ô nhập n của chế độ Đo tay hiện ngay ở màn hình chính.
 - **Chip kiểm định** dưới các số đo: hiện tiến độ ("đang đo 3/5…") rồi kết luận ("Đạt · δ = 0.00%"), bấm vào để mở lại tab Kiểm định.
@@ -13,7 +28,7 @@ Bố cục phần đo gọn hơn. Không bỏ tính năng nào: mọi điều kh
 - Tab điều hướng được bằng phím ← →; dòng tiến độ đo chuyển màu trung tính khi đã xong.
 
 ### Đã kiểm tra / Verified
-- Chromium thật (Playwright): 88 kiểm tra tự động đều đạt (26 đo/bảng/con trỏ, 28 Single, 18 ngăn kéo, 16 tab Kiểm định và chip); cảm ứng (kéo con trỏ, bấm nút bằng ngón tay, đo tự động trên khung điện thoại); bố cục ở 6 cỡ màn hình không tràn ngang.
+- Chromium thật (Playwright): 88 kiểm tra tự động đều đạt (26 đo/bảng/con trỏ, 28 Single, 18 ngăn kéo, 16 tab Kiểm định và chip); cảm ứng; bố cục ở 6 cỡ màn hình không tràn ngang.
 - **Chưa thử trên máy gập thật, Firefox và Safari.**
 
 ## v2.1.0

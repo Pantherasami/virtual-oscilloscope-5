@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-Dao động ký ảo (Virtual Oscilloscope) v2.2.0
+Dao động ký ảo (Virtual Oscilloscope) v2.3.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -29,12 +29,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <div class="brand">
         <button id="menuBtn" class="menu-btn" type="button" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="bMenu"></span></button>
         <div>
-          <div class="title-row"><h1>Virtual Oscilloscope</h1><span class="ver">v2.2.0</span></div>
+          <div class="title-row"><h1>Virtual Oscilloscope</h1><span class="ver">v2.3.0</span></div>
           <p class="subtitle" data-i18n="subtitle"></p>
         </div>
       </div>
       <div class="top-right">
+        <button id="helpBtn" class="help-btn" type="button" aria-haspopup="dialog"><span class="q" aria-hidden="true">?</span><span class="lbl" data-i18n="bHelp"></span></button>
         <div class="status-pill"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
+        <button id="lang" class="lang-btn" type="button" data-lang="vi"><span class="lang-img" aria-hidden="true"></span></button>
+        <label class="inline"><span data-i18n="lblTheme"></span>
+          <select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="fumo">FUMO</option></select></label>
       </div>
     </header>
 
@@ -78,18 +82,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           </details>
         </section>
 
-      <p id="info" class="info-bar"></p>
-    </div>
-
-    <div id="scrim" class="scrim" hidden></div>
-    <aside id="drawer" class="drawer" aria-labelledby="drawerTitle" inert>
-      <div class="drawer-head"><h2 id="drawerTitle" data-i18n="pDrawer"></h2><button id="drawerClose" class="tbtn" type="button" data-i18n="bClose"></button></div>
-      <div class="tabs" role="tablist">
-        <button id="tabSettings" class="tab" type="button" role="tab" aria-selected="true" aria-controls="paneSettings" data-tab="settings" data-i18n="tabSettings"></button>
-        <button id="tabCheck" class="tab" type="button" role="tab" aria-selected="false" aria-controls="paneCheck" data-tab="check" data-i18n="tabCheck"></button>
-      </div>
-      <div id="paneSettings" class="pane" role="tabpanel" aria-labelledby="tabSettings" data-tab="settings">
-        <details class="panel">
+      <aside class="side-col">
+        <details class="panel" open>
           <summary data-i18n="pTest"></summary>
           <div class="fields">
             <label class="field wide"><span data-i18n="fSource"></span>
@@ -107,7 +101,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
               <input id="volume" type="range" min="0" max="100" step="1" value="50"></label>
           </div>
         </details>
-        <details class="panel">
+        <details class="panel" open>
           <summary data-i18n="pScale"></summary>
           <div class="fields">
             <label class="field wide"><span data-i18n="fView"></span>
@@ -123,7 +117,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           <p class="hint" data-i18n="uHint"></p>
           <button id="snap" class="tbtn" type="button" data-i18n="bSnap"></button>
         </details>
-        <details class="panel">
+      </aside>
+      <p id="info" class="info-bar"></p>
+    </div>
+
+    <div id="scrim" class="scrim" hidden></div>
+    <aside id="drawer" class="drawer" aria-labelledby="drawerTitle" inert>
+      <div class="drawer-head"><h2 id="drawerTitle" data-i18n="pDrawer"></h2><button id="drawerClose" class="tbtn" type="button" data-i18n="bClose"></button></div>
+      <div class="tabs" role="tablist">
+        <button id="tabTools" class="tab" type="button" role="tab" aria-selected="true" aria-controls="paneTools" data-tab="tools" data-i18n="tabTools"></button>
+        <button id="tabCheck" class="tab" type="button" role="tab" aria-selected="false" aria-controls="paneCheck" data-tab="check" data-i18n="tabCheck"></button>
+      </div>
+      <div id="paneTools" class="pane" role="tabpanel" aria-labelledby="tabTools" data-tab="tools">
+        <details class="panel" open>
           <summary data-i18n="pTrig"></summary>
           <div class="fields">
             <label class="field wide"><span data-i18n="fTrigMode"></span>
@@ -135,7 +141,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           </div>
           <p class="hint" data-i18n="hintTrig"></p>
         </details>
-        <details class="panel">
+        <details class="panel" open>
           <summary data-i18n="pCur"></summary>
           <div class="fields">
             <label class="check wide"><input id="curT" type="checkbox"><span data-i18n="cT"></span></label>
@@ -143,14 +149,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           </div>
           <p class="hint" data-i18n="hintCur"></p>
         </details>
-      <details class="panel">
-        <summary data-i18n="pSettings"></summary>
-        <div class="fields">
-          <div class="field wide"><span data-i18n="fLang"></span><button id="lang" class="lang-btn" type="button" data-lang="vi"><span class="lang-img" aria-hidden="true"></span></button></div>
-          <label class="field wide"><span data-i18n="lblTheme"></span>
-            <select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="fumo">FUMO</option></select></label>
-        </div>
-      </details>
       </div>
       <div id="paneCheck" class="pane" role="tabpanel" aria-labelledby="tabCheck" data-tab="check" hidden>
         <p class="hint" data-i18n="hintCheck"></p>
@@ -180,6 +178,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </details>
       </div>
     </aside>
+
+    <dialog id="help" aria-labelledby="helpTitle">
+      <div class="help-head"><h2 id="helpTitle" data-i18n="helpTitle"></h2><button id="helpClose" class="tbtn" type="button" data-i18n="bClose"></button></div>
+      <div class="help-body" data-i18n-html="helpBody"></div>
+    </dialog>
 
     <footer class="site-footer"><p data-i18n-html="ftLic"></p></footer>
   </main>

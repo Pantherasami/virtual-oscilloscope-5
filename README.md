@@ -1,4 +1,4 @@
-# Virtual Oscilloscope / Dao động ký ảo — v2.2.0
+# Virtual Oscilloscope / Dao động ký ảo — v2.3.0
 
 **Language / Ngôn ngữ:** [English](#english) · [Tiếng Việt](#tiếng-việt)
 
@@ -23,7 +23,8 @@ A browser-based virtual oscilloscope for **Grade 11 Physics (Oscillations & Wave
 - **Measurement cursors:** time cursors A, B (Δt and 1/Δt) and amplitude cursors C, D (ΔU), draggable by mouse, finger or keyboard; they also work while the wave is running.
 - **FFT spectrum** view with f₀ and harmonics. **Save PNG** of the graph.
 - **Verification table, filled by the machine:** type the reference frequency by hand, press **Run automatic** in the **Verify** tab, and the app records 3–30 measurements by itself (one every 0.4 s, only while the signal is clear; it starts recording first if needed). It shows f_avg ± standard deviation, δ = |f_avg − f_ref| / f_ref × 100 % and a pass/fail verdict against an adjustable threshold (default 5 %). Result card with a **Pass / Not yet** badge; a chip under the readings shows progress and the last verdict and reopens the tab when tapped. Options (mode, runs, threshold) and the detail table are folded away. The previous **manual** mode (press *Log measurement* each time, with the manual-f columns) is still available under *Options*; up to 30 rows, CSV export.
-- **Clean first screen with a ☰ Controls drawer:** the main screen shows only the scope, Record/Pause and the readings. All settings live in a left drawer opened with the **☰ Controls** button (top left). It has two tabs: **Settings** (*Sound source*, *Scale*, *Trigger*, *Cursors*, *Theme & language*, one group open at a time) and **Verify** (the verification table). The main screen shows just three big readings — f, T and the note; the other values are under *Measurement details*. Esc, the Close button or a tap outside closes it. On wide screens (≥ 1000 px) the drawer docks beside the scope and pushes the content, so the scope is never covered; on phones it slides over the screen.
+- **Clean main screen, with a ☰ Tools drawer:** the main screen shows the scope, Record/Pause, three big readings (f, T, note), and the *Sound source* and *Scale* boxes beside it. Theme, language and the user guide sit in the top bar. The advanced tools live in a left drawer opened with the **☰ Tools** button (top left), in two tabs: **Trigger & cursors** and **Verify** (the verification table). The other readings are under *Measurement details*. Esc, the Close button or a tap outside closes the drawer. On wide screens (≥ 1000 px) the drawer docks beside the scope and pushes the content, so the scope is never covered; on phones it slides over the screen.
+- **In-app user guide:** the **Guide** button in the top bar opens a short manual (quick start, reading the screen, cursors, Single, verification, shortcuts, tips) in the current language.
 - **Responsive and foldable-ready:** the layout follows the real viewport width, not the device name — one sticky column on phones and the cover screen of foldables, two columns when unfolded or on tablets/desktop, and scope on top with controls below in half-folded (tabletop) posture. The canvas is redrawn at the screen's real resolution when you fold, unfold or rotate, and measurements are kept. Touch targets are ≥ 44 px; the screen stays awake while measuring (where supported).
 - **Keyboard:** Space = Pause/Resume, R = Record/Stop, A = Arm (Single). On the scope: keys 1–5 pick cursor A, B, C, D or the trigger level, arrow keys move it (Shift = big step).
 - **File player:** play / pause and a seek bar (like a music site) for `.wav` / `.mp3` sources; the file loops.
@@ -42,11 +43,11 @@ Then open http://localhost:8000. Test sounds and audio files also work from `fil
 
 ### Quick guide
 
-1. Open **☰ Controls → Sound source**, choose a **Source** (microphone, file or test sound), close the drawer and press **Record**. Allow the microphone if asked.
-2. In **☰ Controls → Scale**, pick a **Time base** so that 2–4 periods fit on screen. Keep **Auto amplitude** on, or set the gain by hand.
-3. Read f, T and the note, or measure by hand with the cursors (choose *Manual* under "Period measurement", or tick the cursors in the "Measurement cursors" panel).
-4. To catch one event (a clap, a pluck): set **Trigger mode** to *Single*, drag the orange line (or the slider) to a level above the background noise, press **Arm**. The scope freezes by itself when the signal crosses the level; press **Re-arm** for the next one.
-5. To check accuracy: open **☰ Controls → Verify**, type the reference frequency (filled in automatically for built-in test sounds), press **Run automatic** and read the Pass / Not yet badge, f_avg, the standard deviation and δ. Open *Detail table* for the rows and **Download CSV**. Under *Options*, switch "How the table is filled" to *Manual* for the old press-each-time mode.
+1. In the **Test · Sound source** box choose a **Source** (microphone, file or test sound) and press **Record**. Allow the microphone if asked.
+2. In the **Scale** box pick a **Time base** so that 2–4 periods fit on screen. Keep **Auto amplitude** on, or set the gain by hand.
+3. Read f, T and the note, or measure by hand with the cursors (choose *Manual* under "Period measurement", or switch the cursors on in **☰ Tools → Trigger & cursors**).
+4. To catch one event (a clap, a pluck): open **☰ Tools → Trigger & cursors**, set **Trigger mode** to *Single*, drag the orange line (or the slider) to a level above the background noise, press **Arm**. The scope freezes by itself when the signal crosses the level; press **Re-arm** for the next one.
+5. To check accuracy: open **☰ Tools → Verify**, type the reference frequency (filled in automatically for built-in test sounds), press **Run automatic** and read the Pass / Not yet badge, f_avg, the standard deviation and δ. Open *Detail table* for the rows and **Download CSV**. Under *Options*, switch "How the table is filled" to *Manual* for the old press-each-time mode.
 6. For a file: use the play button and the seek bar under the source list.
 
 ### Reading the screen
@@ -92,6 +93,7 @@ CHANGELOG.md bugs found and fixed in each version
 | v2.0.0 | Files and test sounds, manual/automatic measurement, verification table, FFT, notes, PNG, EN/VI, themes, volume, seekable player |
 | v2.1.0 | Single (auto-stop) trigger with level and slope, automatic verification table (manual mode kept), draggable measurement cursors A–D, ☰ controls drawer, responsive/foldable layout, keyboard shortcuts |
 | v2.2.0 | Two-tab drawer (Settings / Verify), three big readings with the rest under "Measurement details", step-by-step verification with a Pass / Not yet result card and a status chip, compact detail table |
+| v2.3.0 | Theme/language back in the top bar, Sound source and Scale back beside the scope, ☰ Tools drawer (Trigger & cursors / Verify), in-app user guide |
 
 ### License
 
@@ -116,7 +118,8 @@ Dao động ký ảo chạy trên trình duyệt cho môn **Vật lí 11 (Dao đ
 - **Con trỏ đo:** con trỏ thời gian A, B (Δt và 1/Δt) và con trỏ biên độ C, D (ΔU), kéo bằng chuột, ngón tay hoặc bàn phím; dùng được cả khi sóng đang chạy.
 - Chế độ xem **Phổ FFT** (đánh dấu f₀ và họa âm). **Lưu ảnh PNG** đồ thị.
 - **Bảng đo kiểm định do máy tự làm:** nhập tay tần số chuẩn rồi bấm **Đo tự động** ở tab **Kiểm định**, máy tự ghi 3–30 lần đo (mỗi 0,4 s, chỉ khi tín hiệu đủ rõ; nếu chưa thu thì tự bắt đầu thu). Hiển thị f_tb ± độ lệch chuẩn, δ = |f_tb − f_chuẩn| / f_chuẩn × 100 % và kết luận Đạt / Chưa đạt theo ngưỡng chỉnh được (mặc định 5 %). Kết quả hiện thành thẻ có huy hiệu **Đạt / Chưa đạt**; một chip dưới các số đo cho biết tiến độ và kết luận gần nhất, bấm vào để mở lại tab. Tùy chọn (cách ghi, số lần, ngưỡng) và bảng chi tiết được thu gọn. Vẫn giữ chế độ **thủ công** như bản cũ (bấm *Ghi lần đo* từng lần, có cột f đo tay) trong mục *Tùy chọn*; tối đa 30 dòng, tải CSV.
-- **Màn hình đầu gọn gàng, mọi cài đặt trong ngăn kéo ☰:** màn hình chính chỉ có đồ thị, nút Thu/Tạm dừng và các số đo. Mọi cài đặt nằm trong ngăn kéo bên trái mở bằng nút **☰ Điều khiển** (góc trên bên trái), gồm hai tab: **Cài đặt** (*Nguồn âm*, *Thang đo*, *Trigger*, *Con trỏ đo*, *Giao diện & ngôn ngữ*, mỗi lần chỉ mở một nhóm) và **Kiểm định** (bảng đo kiểm định). Màn hình chính chỉ hiện ba số lớn — f, T và nốt nhạc; các giá trị còn lại nằm trong mục *Chi tiết đo*. Đóng bằng Esc, nút Đóng hoặc bấm ra ngoài. Màn hình rộng (≥ 1000 px) thì ngăn kéo ghim bên cạnh và đẩy nội dung sang phải nên đồ thị không bị che; trên điện thoại ngăn kéo trượt phủ lên màn hình.
+- **Màn hình chính gọn, có ngăn kéo ☰ Công cụ đo:** màn hình chính có đồ thị, nút Thu/Tạm dừng, ba số đo lớn (f, T, nốt nhạc) và hai khung *Nguồn âm*, *Thang đo* ngay bên cạnh. Giao diện, ngôn ngữ và hướng dẫn nằm trên thanh đầu trang. Các công cụ nâng cao nằm trong ngăn kéo bên trái mở bằng nút **☰ Công cụ đo** (góc trên bên trái), gồm hai tab: **Trigger & con trỏ** và **Kiểm định** (bảng đo kiểm định). Các giá trị còn lại nằm trong mục *Chi tiết đo*. Đóng ngăn kéo bằng Esc, nút Đóng hoặc bấm ra ngoài. Màn hình rộng (≥ 1000 px) thì ngăn kéo ghim bên cạnh và đẩy nội dung sang phải nên đồ thị không bị che; trên điện thoại ngăn kéo trượt phủ lên màn hình.
+- **Hướng dẫn sử dụng trong app:** nút **Hướng dẫn** trên thanh đầu trang mở một bản hướng dẫn ngắn (bắt đầu nhanh, đọc màn hình, con trỏ, Single, kiểm định, phím tắt, mẹo) theo ngôn ngữ đang chọn.
 - **Giao diện co giãn, sẵn sàng cho màn hình gập:** bố cục theo bề rộng thật của khung nhìn, không theo tên máy — một cột có đồ thị dính phía trên trên điện thoại và màn hình ngoài của máy gập, hai cột khi mở máy gập hoặc trên máy tính bảng/máy tính, và đồ thị ở trên, điều khiển ở dưới khi gập nửa (tabletop). Canvas vẽ lại theo độ phân giải thật của màn hình mỗi khi gập, mở hay xoay máy, kết quả đo không mất. Vùng bấm ≥ 44 px; màn hình luôn sáng khi đang đo (nếu trình duyệt hỗ trợ).
 - **Bàn phím:** Space = Tạm dừng/Tiếp tục, R = Thu/Dừng, A = Sẵn sàng (Single). Trên đồ thị: phím 1–5 chọn con trỏ A, B, C, D hoặc mức trigger, mũi tên để dịch (Shift = bước lớn).
 - **Trình phát file:** nút phát / tạm dừng và thanh tua (như web nghe nhạc) cho nguồn `.wav` / `.mp3`; file phát lặp.
@@ -135,11 +138,11 @@ Rồi mở http://localhost:8000. Âm mẫu và file âm thanh dùng được c�
 
 ### Hướng dẫn sử dụng nhanh
 
-1. Bấm **☰ Điều khiển → Test · Nguồn âm**, chọn **Nguồn** (micro, file hoặc âm mẫu), đóng ngăn kéo rồi bấm **Thu âm**. Cho phép micro nếu trình duyệt hỏi.
-2. Trong **☰ Điều khiển → Thang đo**, chọn **Thang thời gian** để màn hình có khoảng 2–4 chu kì. Để **Tự động chỉnh biên độ** bật, hoặc chỉnh độ khuếch đại bằng tay.
-3. Đọc f, T và nốt nhạc, hoặc đo tay bằng con trỏ (chọn *Đo tay* ở mục "Cách đo chu kỳ", hoặc tích chọn con trỏ ở bảng "Con trỏ đo").
-4. Muốn bắt một sự kiện (tiếng vỗ tay, một nhát gảy đàn): đặt **Chế độ trigger** là *Một lần (Single)*, kéo vạch cam (hoặc thanh trượt) tới mức cao hơn nhiễu nền, bấm **Sẵn sàng**. Đồ thị tự dừng khi tín hiệu cắt mức; bấm **Bắt lại** cho lần sau.
-5. Kiểm tra độ chính xác: mở **☰ Điều khiển → Kiểm định**, nhập tần số chuẩn (âm mẫu có sẵn thì tự điền), bấm **Đo tự động**, đọc huy hiệu Đạt / Chưa đạt, f_tb, độ lệch chuẩn và δ. Mở *Bảng chi tiết* để xem từng dòng và **Tải CSV**. Trong *Tùy chọn*, đổi "Cách ghi bảng đo" sang *Thủ công* để dùng kiểu bấm từng lần như cũ.
+1. Ở khung **Test · Nguồn âm**, chọn **Nguồn** (micro, file hoặc âm mẫu) rồi bấm **Thu âm**. Cho phép micro nếu trình duyệt hỏi.
+2. Ở khung **Thang đo**, chọn **Thang thời gian** để màn hình có khoảng 2–4 chu kì. Để **Tự động chỉnh biên độ** bật, hoặc chỉnh độ khuếch đại bằng tay.
+3. Đọc f, T và nốt nhạc, hoặc đo tay bằng con trỏ (chọn *Đo tay* ở mục "Cách đo chu kỳ", hoặc bật con trỏ ở **☰ Công cụ đo → Trigger & con trỏ**).
+4. Muốn bắt một sự kiện (tiếng vỗ tay, một nhát gảy đàn): mở **☰ Công cụ đo → Trigger & con trỏ**, đặt **Chế độ trigger** là *Một lần (Single)*, kéo vạch cam (hoặc thanh trượt) tới mức cao hơn nhiễu nền, bấm **Sẵn sàng**. Đồ thị tự dừng khi tín hiệu cắt mức; bấm **Bắt lại** cho lần sau.
+5. Kiểm tra độ chính xác: mở **☰ Công cụ đo → Kiểm định**, nhập tần số chuẩn (âm mẫu có sẵn thì tự điền), bấm **Đo tự động**, đọc huy hiệu Đạt / Chưa đạt, f_tb, độ lệch chuẩn và δ. Mở *Bảng chi tiết* để xem từng dòng và **Tải CSV**. Trong *Tùy chọn*, đổi "Cách ghi bảng đo" sang *Thủ công* để dùng kiểu bấm từng lần như cũ.
 6. Với file: dùng nút phát và thanh tua dưới ô chọn nguồn.
 
 ### Đọc số liệu trên màn hình
@@ -185,6 +188,7 @@ CHANGELOG.md lỗi đã tìm và sửa ở từng phiên bản
 | v2.0.0 | File và âm mẫu, đo tay/tự động, bảng đo kiểm định, FFT, nốt nhạc, PNG, EN/VI, giao diện, âm lượng, trình phát có thanh tua |
 | v2.1.0 | Trigger Single (tự dừng) có mức và sườn, bảng đo kiểm định tự động (giữ chế độ thủ công), con trỏ đo A–D kéo được, ngăn kéo ☰ điều khiển, giao diện co giãn/màn hình gập, phím tắt |
 | v2.2.0 | Ngăn kéo 2 tab (Cài đặt / Kiểm định), 3 số đo lớn và phần còn lại trong "Chi tiết đo", kiểm định làm theo từng bước với thẻ kết quả Đạt / Chưa đạt và chip trạng thái, bảng chi tiết gọn |
+| v2.3.0 | Giao diện/ngôn ngữ trở lại thanh đầu trang, Nguồn âm và Thang đo trở lại cạnh đồ thị, ngăn kéo ☰ Công cụ đo (Trigger & con trỏ / Kiểm định), hướng dẫn sử dụng trong app |
 
 ### Giấy phép
 
