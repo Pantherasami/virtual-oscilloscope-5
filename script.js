@@ -1,5 +1,5 @@
 /*
-Dao động ký ảo (Virtual Oscilloscope) v2.3.0
+Dao động ký ảo (Virtual Oscilloscope) v3.0.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -313,6 +313,31 @@ const I18N = {
   pTest: ['Test · Nguồn âm', 'Test · Sound source'],
   fSource: ['Nguồn', 'Source'],
   srcMic: ['Micro', 'Microphone'],
+  srcPhone: ['Micro điện thoại (qua mạng)', 'Phone microphone (over network)'],
+  ePhoneWait: ['Điện thoại chưa kết nối. Mở trang ghi âm trên điện thoại và nhập mã phòng.', 'Phone not connected yet. Open the recorder page on the phone and enter the room code.'],
+  phWait: ['Quét mã QR bằng điện thoại (hoặc gửi liên kết) để ghép đôi. Mã chỉ dùng cho phiên này.', 'Scan the QR code with the phone (or send the link) to pair. The code works for this session only.'],
+  phBye: ['Điện thoại đã ngắt. Quét lại mã QR hoặc mở lại liên kết để nối tiếp.', 'Phone disconnected. Scan the QR again or reopen the link to continue.'],
+  phExp: ['Phiên đã hết hạn nên đã tạo mã mới. Hãy quét lại.', 'The session expired, so a new code was created. Please scan again.'],
+  pCopy: ['Sao chép liên kết', 'Copy link'],
+  pCopied: ['Đã sao chép', 'Copied'],
+  pNew: ['Tạo mã mới', 'New code'],
+  snTitle: ['Gửi âm thanh tới máy tính', 'Send audio to the computer'],
+  snHint: ['Đặt điện thoại gần nguồn âm và giữ màn hình sáng. Âm thanh chỉ được truyền đi, không được lưu lại.', 'Keep the phone close to the sound source with the screen on. Audio is only streamed, never stored.'],
+  snStart: ['Bắt đầu gửi', 'Start sending'],
+  snStop: ['Dừng', 'Stop'],
+  snExit: ['Thoát chế độ này', 'Leave this mode'],
+  snConn: ['Đang kết nối…', 'Connecting…'],
+  snRetry: ['Mất kết nối, đang nối lại…', 'Connection lost, reconnecting…'],
+  snAuth: ['Liên kết đã hết hạn hoặc không hợp lệ. Hãy quét lại mã QR trên máy tính.', 'The link expired or is invalid. Scan the QR code on the computer again.'],
+  snRep: ['Một điện thoại khác đã thay thế thiết bị này.', 'Another phone has replaced this device.'],
+  snSending: ['Đang gửi · {sr} Hz · {n} gói', 'Sending · {sr} Hz · {n} packets'],
+  snErr: ['Không bắt đầu được: {m}', 'Could not start: {m}'],
+  qGlitch: ['Âm thanh từ điện thoại bị gián đoạn nên số đo tạm ẩn để tránh sai.', 'Audio from the phone was interrupted, so the reading is hidden for now to avoid errors.'],
+  qClip: ['Tín hiệu bị cắt đỉnh (clipping): đưa micro ra xa nguồn âm hoặc giảm âm lượng.', 'The signal is clipping: move the microphone away from the source or lower the volume.'],
+  qFx: ['Thiết bị vẫn bật khử ồn/tự chỉnh âm lượng nên biên độ và dạng sóng có thể sai.', 'This device still applies noise suppression / auto gain, so amplitude and waveform may be wrong.'],
+  phOn: ['Điện thoại đã kết nối ({sr} Hz).', 'Phone connected ({sr} Hz).'],
+  phErr: ['Không nối được máy chủ trung chuyển.', 'Cannot reach the relay server.'],
+  phRate: ['Điện thoại đổi tần số lấy mẫu; hãy bấm Start lại.', 'The phone changed its sample rate; press Start again.'],
   srcFile: ['Mở file âm thanh (.wav/.mp3)', 'Open audio file (.wav/.mp3)'],
   gBasic: ['Sóng cơ bản', 'Basic waves'],
   sSine: ['Sine', 'Sine'],
@@ -381,6 +406,10 @@ const I18N = {
   bClose: ['Đóng', 'Close'],
   // v2.3.0: hướng dẫn sử dụng, tab Trigger & con trỏ
   bHelp: ['Hướng dẫn', 'Guide'],
+  // v3.0.0: chọn ms/ô tự động, toàn màn hình
+  bAutoScale: ['Chọn ms/ô tự động', 'Auto-set ms/div'],
+  eAutoNo: ['Chưa có tần số để chọn thang. Hãy thu tín hiệu đủ rõ rồi bấm lại.', 'No frequency yet to pick a scale from. Record a clear signal, then try again.'],
+  tFs: ['Toàn màn hình', 'Fullscreen'],
   helpTitle: ['Hướng dẫn sử dụng', 'User guide'],
   helpBody: [`<h3>Bắt đầu nhanh</h3>
 <ol>
@@ -404,6 +433,13 @@ const I18N = {
 <li>Đo bằng micro: để nguồn âm gần micro, hạn chế ồn nền. Tiếng có nhiều họa âm (nhạc cụ, giọng nói) khó đo hơn âm sin.</li>
 <li>Kết quả phụ thuộc tần số lấy mẫu của thiết bị (hiện ở dòng thông tin dưới đồ thị).</li>
 <li>Single dừng hình chậm hơn sự kiện tối đa một bề rộng màn hình.</li>
+</ul>
+<h3>Micro điện thoại, toàn màn hình, dùng offline</h3>
+<ul>
+<li>Chọn nguồn <b>Micro điện thoại</b>: màn hình hiện mã QR. Quét bằng camera điện thoại, bấm <b>Bắt đầu gửi</b>, rồi bấm nút Thu trên máy tính (hoặc phím R). Mã chỉ dùng cho phiên này (tối đa 3 giờ); bấm <b>Tạo mã mới</b> nếu lỡ để lộ.</li>
+<li>Đặt điện thoại gần nguồn âm và giữ màn hình sáng. Nếu hiện cảnh báo gián đoạn, cắt đỉnh hoặc "vẫn bật xử lý", hãy làm theo gợi ý rồi đo lại.</li>
+<li><b>Chọn ms/ô tự động</b> đặt thang để thấy khoảng 2–3 chu kỳ. Nút ở góc đồ thị bật <b>toàn màn hình</b> (có thể không có trên iPhone).</li>
+<li>Có thể <b>cài trang như ứng dụng</b> (menu trình duyệt → Cài đặt ứng dụng / Thêm vào màn hình chính). Khi mất mạng, phần đo bằng micro của máy và âm mẫu vẫn chạy; micro điện thoại thì cần mạng.</li>
 </ul>`, `<h3>Quick start</h3>
 <ol>
 <li>In the <b>Test · Sound source</b> box, pick a source: <b>Microphone</b>, <b>Audio file</b> or a test sound. The microphone needs the page to run over HTTPS (or localhost) and your permission in the browser.</li>
@@ -426,6 +462,13 @@ const I18N = {
 <li>With the microphone, keep the sound source close and the room quiet. Sounds with many harmonics (instruments, voice) are harder to measure than a sine wave.</li>
 <li>Results depend on your device sample rate (shown in the info line under the scope).</li>
 <li>Single freezes up to one screen width after the event.</li>
+</ul>
+<h3>Phone microphone, fullscreen, offline use</h3>
+<ul>
+<li>Choose the <b>Phone microphone</b> source: a QR code appears. Scan it with the phone camera, tap <b>Start sending</b>, then press Record on the computer (or the R key). The code works for this session only (up to 3 hours); press <b>New code</b> if it may have been exposed.</li>
+<li>Keep the phone close to the sound source with the screen on. If a warning about interruptions, clipping or "still applies processing" appears, follow its hint and measure again.</li>
+<li><b>Auto-set ms/div</b> picks a scale that shows about 2–3 periods. The button in the corner of the graph switches to <b>fullscreen</b> (it may be missing on iPhone).</li>
+<li>You can <b>install the page as an app</b> (browser menu → Install app / Add to Home screen). Offline, measuring with the device's own microphone and the test sounds still works; the phone microphone needs a connection.</li>
 </ul>`],
   pTrig: ['Trigger', 'Trigger'],
   fTrigMode: ['Chế độ trigger', 'Trigger mode'],
@@ -469,8 +512,8 @@ const I18N = {
   lpStopped: ['Đã dừng ở {g}/{n} lần đo.', 'Stopped at {g}/{n}.'],
   thClar: ['Độ rõ (%)', 'Clarity (%)'],
   ftLic: [
-    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v2.3.0',
-    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v2.3.0'
+    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v3.0.0',
+    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v3.0.0'
   ]
 };
 
@@ -482,6 +525,14 @@ function t(key, vars) {
 
 // scope.js – vẽ lưới 10×8, sóng, mức trigger, con trỏ đo (chỉ canvas, không đụng DOM khác)
 const COLS = 10;
+
+// Chọn ms/ô sao cho thấy khoảng `cycles` chu kỳ trên COLS ô (chọn thang gần nhất theo tỉ lệ)
+function pickScale(f, opts, cycles = 2.5, cols = COLS) {
+  const target = (1000 / f) * cycles / cols;
+  let best = opts[0];
+  for (const o of opts) if (Math.abs(Math.log(o / target)) < Math.abs(Math.log(best / target))) best = o;
+  return best;
+}
 const ROWS = 8;
 const canvas = document.getElementById('scope');
 const ctx2d = canvas.getContext('2d');
@@ -1130,6 +1181,11 @@ function loop(now) {
     lastFreqTime = now;
     lastRes = estimateFundamental(buf, audioCtx.sampleRate);
   }
+  if (runKind === 'phone') {   // không hiển thị số đo khi dữ liệu đang gián đoạn
+    const q = Remote.quality(AC_WINDOW / audioCtx.sampleRate * 1000 + 80);
+    if (q.bad) lastRes = { weak: true, clarity: 0 };
+    showQ(q.bad ? 'qGlitch' : q.clip ? 'qClip' : Remote.fx ? 'qFx' : '');
+  }
   if (armed) checkSingle();
   if (autoRun && !frozen) stepAuto(now);
   refresh();
@@ -1143,6 +1199,8 @@ function stop() {
   if (autoRun) endAuto('lpStopped');
   if (synth) { synth.stop(); synth = null; }
   if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; }
+  Remote.detach();
+  showQ('');
   if (audioCtx) { audioCtx.close(); audioCtx = null; }
   analyser = spkGain = buf = specBuf = null;
   eggSrc = eggVol = null;
@@ -1191,9 +1249,13 @@ async function start(kindArg) {
     $('msg').textContent = t('eNoFile');
     return;
   }
+  if (kind === 'phone' && !Remote.ready) {
+    $('msg').textContent = t('ePhoneWait');
+    return;
+  }
   starting = true;
   $('btn').disabled = $('source').disabled = true;   // tránh bấm Stop / đổi nguồn khi đang chờ quyền micro
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(kind === 'phone' ? { sampleRate: Remote.sr } : undefined);
   ctx.resume().catch(() => {});   // gọi ngay trong cú bấm để iOS/Safari không giữ ở trạng thái suspended
   let st = null, sy = null, an = null, spk = null;
   try {
@@ -1204,9 +1266,13 @@ async function start(kindArg) {
     spk.connect(ctx.destination);
     if (kind === 'mic') {
       st = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       });
+      const cfg = st.getAudioTracks()[0].getSettings();
+      if (cfg.echoCancellation || cfg.noiseSuppression || cfg.autoGainControl) $('msg').textContent = t('qFx');   // trình duyệt/máy bỏ qua yêu cầu tắt xử lý
       ctx.createMediaStreamSource(st).connect(an);
+    } else if (kind === 'phone') {
+      await Remote.attach(ctx, an);
     } else if (kind !== 'none') {
       sy = kind === 'file' ? await makeFileSource(ctx, fileData.slice(0)) : makeSynth(ctx, kind, pitch());
       sy.out.connect(an);
@@ -1260,13 +1326,41 @@ function updatePlayer() {
 
 function syncRef() {
   const kind = $('source').value;
-  if (!refTouched) $('refHz').value = kind === 'mic' || kind === 'file' ? '' : pitch();
+  if (!refTouched) $('refHz').value = kind === 'mic' || kind === 'phone' || kind === 'file' ? '' : pitch();
+}
+
+function drawQr() {
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(Remote.link());
+    qr.make();
+    $('phQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } catch (e) { $('phQr').textContent = ''; }
+}
+
+let qKey = '';
+function showQ(k) {   // cảnh báo chất lượng ở dòng thông báo dưới đồ thị (chỉ xoá thông báo do chính nó đặt)
+  if (k === qKey) return;
+  qKey = k;
+  $('msg').textContent = k ? t(k) : '';
+}
+
+function phoneStatus(s, d) {
+  const key = { wait: 'phWait', on: 'phOn', bye: 'phBye', err: 'phErr', rate: 'phRate', exp: 'phExp' }[s];
+  $('phTxt').textContent = t(key, d) + (s === 'on' && d && d.fx ? ' ' + t('qFx') : '');
+  $('phCopy').textContent = t('pCopy');
+  $('phNew').textContent = t('pNew');
+  $('phQr').hidden = s === 'on';
+  if (s !== 'on') drawQr();
+  if (s === 'rate' || (s === 'bye' && runKind === 'phone')) stop();
 }
 
 function syncSourceUI() {
   const kind = $('source').value;
-  $('pitch').disabled = kind === 'mic' || kind === 'file';
-  $('speaker').disabled = kind === 'mic';
+  $('pitch').disabled = kind === 'mic' || kind === 'phone' || kind === 'file';
+  $('speaker').disabled = kind === 'mic' || kind === 'phone';
+  $('phoneRow').hidden = kind !== 'phone';
+  if (kind === 'phone') Remote.open(phoneStatus); else Remote.close();
   $('fileRow').hidden = kind !== 'file';
   syncRef();
 }
@@ -1288,14 +1382,17 @@ function toggleFreeze() {
   refresh();
 }
 
+const darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function setTheme(name) {
-  if (!['light', 'dark', 'fumo'].includes(name)) name = 'fumo';
-  document.documentElement.dataset.theme = name;
+  if (!['light', 'dark', 'fumo', 'system'].includes(name)) name = 'fumo';
+  document.documentElement.dataset.theme = name === 'system' ? (darkMQ && darkMQ.matches ? 'dark' : 'light') : name;
   $('theme').value = name;
   try { localStorage.setItem('theme', name); } catch (e) { /* bỏ qua */ }
   readTheme();
   refresh();
 }
+
+if (darkMQ) darkMQ.addEventListener('change', () => { if ($('theme').value === 'system') setTheme('system'); });
 
 function applyLang() {
   document.documentElement.lang = lang;
@@ -1303,7 +1400,7 @@ function applyLang() {
   document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-label]').forEach(el => { el.label = t(el.dataset.i18nLabel); });
   Array.from($('scale').options).forEach(o => { o.text = `${o.value} ${t('msDiv')}`; });
-  [['lang', 'langTip'], ['egg', 'eggTip'], ['seek', 'fSeek'], ['scope', 'canvasLbl']].forEach(([id, key]) => {
+  [['lang', 'langTip'], ['fsBtn', 'tFs'], ['egg', 'eggTip'], ['seek', 'fSeek'], ['scope', 'canvasLbl']].forEach(([id, key]) => {
     $(id).title = t(key);
     $(id).setAttribute('aria-label', t(key));
   });
@@ -1639,6 +1736,11 @@ $('source').addEventListener('change', () => {
   if ($('source').value === 'file') $('speaker').checked = true;   // nghe được file ngay khi chọn nguồn file
   if (audioCtx) start();
 });
+$('phCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(Remote.link()); $('phCopy').textContent = t('pCopied'); } catch (e) { /* bỏ qua */ }
+  setTimeout(() => { $('phCopy').textContent = t('pCopy'); }, 1500);
+});
+$('phNew').addEventListener('click', () => { if (runKind === 'phone') stop(); Remote.renew(); });
 $('pitch').addEventListener('change', () => { if (synth) synth.setFreq(pitch()); syncRef(); });
 $('speaker').addEventListener('change', setSpeaker);
 $('volume').addEventListener('input', () => {
@@ -1763,6 +1865,33 @@ try {
   savedThresh = localStorage.getItem('thresh') || savedThresh;
   savedRuns = localStorage.getItem('runs') || savedRuns;
 } catch (e) { /* bỏ qua */ }
+// Nhớ vài cài đặt hay dùng (không nhớ nguồn "điện thoại" và "file" vì cần thao tác lại)
+let uiSaved = {};
+try { uiSaved = JSON.parse(localStorage.getItem('vo-ui')) || {}; } catch (e) { uiSaved = {}; }
+const hasOpt = (id, v) => Array.from($(id).options).some(o => o.value === String(v));
+if (hasOpt('scale', uiSaved.scale)) $('scale').value = String(uiSaved.scale);
+if (typeof uiSaved.autoGain === 'boolean') $('autoGain').checked = uiSaved.autoGain;
+if (uiSaved.gain >= 0.5 && uiSaved.gain <= 10) $('gain').value = uiSaved.gain;
+if (hasOpt('view', uiSaved.view)) $('view').value = uiSaved.view;
+if (uiSaved.source !== 'phone' && uiSaved.source !== 'file' && hasOpt('source', uiSaved.source)) $('source').value = uiSaved.source;
+const saveUi = () => {
+  try { localStorage.setItem('vo-ui', JSON.stringify({ scale: $('scale').value, autoGain: $('autoGain').checked, gain: Number($('gain').value), view: $('view').value, source: $('source').value })); } catch (e) { /* bỏ qua */ }
+};
+['scale', 'autoGain', 'gain', 'view', 'source'].forEach(id => $(id).addEventListener('change', saveUi));
+$('gain').addEventListener('input', saveUi);
+$('autoScale').addEventListener('click', () => {
+  const f = lastRes && lastRes.f;
+  if (!f) { $('msg').textContent = t('eAutoNo'); return; }
+  $('scale').value = String(pickScale(f, Array.from($('scale').options).map(o => Number(o.value))));
+  $('scale').dispatchEvent(new Event('change'));
+});
+// Toàn màn hình cho đồ thị (ẩn nếu trình duyệt không hỗ trợ, ví dụ iPhone)
+const fsEl = document.querySelector('.scope-wrap');
+if (document.fullscreenEnabled && fsEl.requestFullscreen) {
+  $('fsBtn').hidden = false;
+  $('fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else fsEl.requestFullscreen().catch(() => {}); });
+  document.addEventListener('fullscreenchange', () => { fitCanvas(); refresh(); });
+}
 $('measure').value = savedMeasure === 'manual' ? 'manual' : 'auto';
 $('logMode').value = savedLogMode === 'manual' ? 'manual' : 'auto';
 $('thresh').value = parseFloat(savedThresh) > 0 ? parseFloat(savedThresh) : 5;
@@ -1774,3 +1903,8 @@ setSpeaker();
 setTheme(savedTheme);
 setLang(savedLang);   // dựng danh sách cao độ trước…
 syncSourceUI();       // …rồi mới đồng bộ ô tần số chuẩn (tránh đọc danh sách rỗng)
+
+// PWA: đăng ký service worker (chỉ trên https hoặc localhost) để dùng được khi mất mạng
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* bỏ qua */ }); });
+}

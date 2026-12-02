@@ -1,5 +1,5 @@
 /*
-Dao động ký ảo (Virtual Oscilloscope) v2.3.0
+Dao động ký ảo (Virtual Oscilloscope) v3.0.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -314,3 +314,20 @@ dialog#help::backdrop{background:rgba(0,0,0,.5)}
 .help-body ol,.help-body ul{padding-left:1.3em}
 .help-body li{margin:3px 0}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;background:var(--card);font:inherit;font-size:.85em;font-weight:600}
+
+/* Ghép đôi điện thoại */
+.qr{background:#fff;padding:8px;border-radius:8px;width:176px;max-width:100%}
+.qr svg{display:block;width:100%;height:auto}
+#senderView{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#senderView[hidden]{display:none}
+#senderView .big{font-size:1.2rem;padding:14px 28px}
+.snbar{width:min(320px,80%);height:10px;border-radius:5px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.snbar i{display:block;height:100%;width:0;background:var(--run)}
+.qwarn{margin:0;min-height:1.4em;color:var(--warn,#c2410c);font-size:.9rem;max-width:28rem}
+
+/* Toàn màn hình cho đồ thị */
+.fs-btn{position:absolute;right:10px;bottom:10px;width:36px;height:36px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--hud);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.fs-btn svg{width:20px;height:20px}
+.fs-btn[hidden]{display:none}
+.scope-wrap:fullscreen{background:var(--bg)}
+.scope-wrap:fullscreen canvas{width:100vw;height:100vh;aspect-ratio:auto}

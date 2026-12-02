@@ -1,4 +1,4 @@
-# Virtual Oscilloscope / Dao động ký ảo — v2.3.0
+# Virtual Oscilloscope / Dao động ký ảo — v3.0.0
 
 **Language / Ngôn ngữ:** [English](#english) · [Tiếng Việt](#tiếng-việt)
 
@@ -65,9 +65,17 @@ Then open http://localhost:8000. Test sounds and audio files also work from `fil
 
 Latest 4096 samples → subtract the mean → NSDF for each lag τ → first peak ≥ 0.88 × the highest one (avoids harmonics) → parabolic interpolation → `f = sampleRate / τ`. If the highest peak is below 0.52 the signal counts as non-periodic and "—" is shown. Range: about 40–2500 Hz.
 
+### Phone microphone, offline use and deployment
+
+- **Phone microphone (new in v3.0.0).** Choose *Phone microphone*, scan the QR code with the phone, tap *Start sending*. The phone streams raw 16-bit samples to the computer through a small Cloudflare Worker + Durable Object relay; nothing is stored. The pairing link carries a 128-bit random key after the `#` (never sent to the server), the phone key can only send (not listen), the server keeps only hashes, and a session expires after 3 hours. The graph is hidden while the stream is interrupted, and the app warns about clipping or about microphones that still apply noise suppression / auto gain.
+- **Offline / install.** The page is a PWA: it can be installed and the local-microphone and test-sound features work without a network. The phone microphone needs a connection.
+- **Deploy (PowerShell, in the project folder):** `npx wrangler dev` to try locally, `npx wrangler deploy` to publish. The Durable Object uses a SQLite-backed class and the Workers Free plan has daily request limits, so check the Usage page of Durable Objects after the first sessions. A purely static host (for example GitHub Pages) still runs everything except the phone microphone.
+- QR codes: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT License), bundled as `qrcode.js`.
+
 ### Known limitations
 
 - Quiet or non-periodic sounds (noise, several notes at once) give no frequency.
+- Phone microphone: amplitude is relative (not volts or dB SPL) and differs between devices; frequency is limited mainly by the phone's sample clock. Not yet tested on iPhone/Safari or on real foldables.
 - Range about 40–2500 Hz. Quality depends on the microphone; OS-level noise suppression can distort the wave.
 - Verified by simulation (error ≤ 0.6 % at 200–1000 Hz) and by scripted UI tests; please also test with real sources on your own devices.
 - **Single** freezes up to one screen width (≤ 10 × ms/div) after the event, because it keeps the samples that come after the trigger point to draw a full frame. The trigger level is in the relative `u` unit, so with a very quiet microphone you must set a small level.
@@ -80,8 +88,12 @@ LICENSE      GNU GPL v3.0
 index.html   user interface
 style.css    styling (including the EN/VI icon masks)
 script.js    DSP, sample sounds, i18n, drawing, state and DOM
-assets/      record.png, pause.png, fumo-small.png, fumo.wav
+assets/      record.png, pause.png, fumo-small.png, fumo.wav, icon-192.png, icon-512.png
 CHANGELOG.md bugs found and fixed in each version
+src/worker.js  Cloudflare Worker + Durable Object (phone microphone relay)
+wrangler.jsonc, .assetsignore  Cloudflare deployment settings
+remote.js, sender.js, qrcode.js  phone microphone (computer side, phone side, QR code library)
+sw.js, manifest.webmanifest  offline use / installable app
 ```
 
 ### Versions
@@ -94,6 +106,7 @@ CHANGELOG.md bugs found and fixed in each version
 | v2.1.0 | Single (auto-stop) trigger with level and slope, automatic verification table (manual mode kept), draggable measurement cursors A–D, ☰ controls drawer, responsive/foldable layout, keyboard shortcuts |
 | v2.2.0 | Two-tab drawer (Settings / Verify), three big readings with the rest under "Measurement details", step-by-step verification with a Pass / Not yet result card and a status chip, compact detail table |
 | v2.3.0 | Theme/language back in the top bar, Sound source and Scale back beside the scope, ☰ Tools drawer (Trigger & cursors / Verify), in-app user guide |
+| v3.0.0 | Phone microphone over a Cloudflare Worker + Durable Object relay (QR pairing, hashed keys, 3 h sessions, interruption/clipping/processing warnings), auto-set ms/div, fullscreen graph, remembered settings, optional follow-system theme, PWA (offline, installable) |
 
 ### License
 
@@ -160,9 +173,17 @@ Rồi mở http://localhost:8000. Âm mẫu và file âm thanh dùng được c�
 
 4096 mẫu mới nhất → trừ giá trị trung bình → NSDF theo độ trễ τ → chọn đỉnh đầu tiên ≥ 0,88 × đỉnh cao nhất (tránh bắt nhầm họa âm) → nội suy parabol → `f = sampleRate / τ`. Nếu đỉnh cao nhất dưới 0,52 thì coi là không tuần hoàn và hiện "—". Phạm vi đo: khoảng 40–2500 Hz.
 
+### Micro điện thoại, dùng offline và triển khai
+
+- **Micro điện thoại (mới ở v3.0.0).** Chọn nguồn *Micro điện thoại*, quét mã QR bằng điện thoại, bấm *Bắt đầu gửi*. Điện thoại gửi mẫu 16 bit thô tới máy tính qua một máy chủ trung chuyển nhỏ (Cloudflare Worker + Durable Object); không lưu gì cả. Liên kết ghép đôi chứa khoá ngẫu nhiên 128 bit sau dấu `#` (không gửi tới máy chủ), khoá của điện thoại chỉ gửi được chứ không nghe được, máy chủ chỉ lưu bản băm, và phiên hết hạn sau 3 giờ. Đồ thị tạm ẩn số đo khi luồng bị gián đoạn, và ứng dụng cảnh báo khi tín hiệu bị cắt đỉnh hoặc micro vẫn bật khử ồn/tự chỉnh âm lượng.
+- **Offline / cài như ứng dụng.** Trang là PWA: cài được, và phần đo bằng micro của máy cùng âm mẫu chạy được khi không có mạng. Micro điện thoại thì cần mạng.
+- **Triển khai (PowerShell, trong thư mục dự án):** `npx wrangler dev` để thử trên máy, `npx wrangler deploy` để phát hành. Durable Object dùng lớp có lưu trữ SQLite, gói Workers Free có hạn mức request mỗi ngày nên hãy xem trang Usage của Durable Objects sau vài buổi đầu. Nếu chỉ thả file lên máy chủ tĩnh (ví dụ GitHub Pages) thì mọi thứ vẫn chạy, trừ micro điện thoại.
+- Mã QR: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) của Kazuhiko Arase (giấy phép MIT), đi kèm trong `qrcode.js`.
+
 ### Hạn chế đã biết
 
 - Âm quá nhỏ hoặc không tuần hoàn (tiếng ồn, nhiều nốt cùng lúc) không cho ra tần số.
+- Micro điện thoại: biên độ là giá trị tương đối (không phải volt hay dB SPL) và khác nhau giữa các máy; sai số tần số chủ yếu do đồng hồ lấy mẫu của điện thoại. Chưa thử trên iPhone/Safari và máy gập thật.
 - Phạm vi khoảng 40–2500 Hz. Chất lượng phụ thuộc micro; khử nhiễu ở cấp hệ điều hành có thể làm méo sóng.
 - Đã kiểm tra bằng mô phỏng (sai số ≤ 0,6 % ở 200–1000 Hz) và bằng kiểm thử giao diện tự động; hãy thử thêm với nguồn thật trên thiết bị của bạn.
 - **Single** dừng hình chậm hơn sự kiện tối đa một bề rộng màn hình (≤ 10 × ms/ô), vì phải giữ các mẫu sau điểm trigger để vẽ trọn một khung. Mức trigger tính theo đơn vị tương đối `u`, nên micro rất nhỏ thì phải đặt mức nhỏ.
@@ -175,8 +196,12 @@ LICENSE      GNU GPL v3.0
 index.html   giao diện
 style.css    kiểu dáng (gồm mặt nạ ảnh EN/VI)
 script.js    DSP, âm mẫu, đa ngôn ngữ, vẽ đồ thị, trạng thái và DOM
-assets/      record.png, pause.png, fumo-small.png, fumo.wav
+assets/      record.png, pause.png, fumo-small.png, fumo.wav, icon-192.png, icon-512.png
 CHANGELOG.md lỗi đã tìm và sửa ở từng phiên bản
+src/worker.js  Cloudflare Worker + Durable Object (trung chuyển micro điện thoại)
+wrangler.jsonc, .assetsignore  cấu hình triển khai Cloudflare
+remote.js, sender.js, qrcode.js  micro điện thoại (phía máy tính, phía điện thoại, thư viện mã QR)
+sw.js, manifest.webmanifest  dùng offline / cài như ứng dụng
 ```
 
 ### Phiên bản
@@ -189,6 +214,7 @@ CHANGELOG.md lỗi đã tìm và sửa ở từng phiên bản
 | v2.1.0 | Trigger Single (tự dừng) có mức và sườn, bảng đo kiểm định tự động (giữ chế độ thủ công), con trỏ đo A–D kéo được, ngăn kéo ☰ điều khiển, giao diện co giãn/màn hình gập, phím tắt |
 | v2.2.0 | Ngăn kéo 2 tab (Cài đặt / Kiểm định), 3 số đo lớn và phần còn lại trong "Chi tiết đo", kiểm định làm theo từng bước với thẻ kết quả Đạt / Chưa đạt và chip trạng thái, bảng chi tiết gọn |
 | v2.3.0 | Giao diện/ngôn ngữ trở lại thanh đầu trang, Nguồn âm và Thang đo trở lại cạnh đồ thị, ngăn kéo ☰ Công cụ đo (Trigger & con trỏ / Kiểm định), hướng dẫn sử dụng trong app |
+| v3.0.0 | Micro điện thoại qua máy chủ trung chuyển Cloudflare Worker + Durable Object (ghép đôi bằng QR, khoá băm, phiên 3 giờ, cảnh báo gián đoạn/cắt đỉnh/xử lý âm), chọn ms/ô tự động, đồ thị toàn màn hình, nhớ cài đặt, giao diện tuỳ chọn theo hệ thống, PWA (offline, cài được) |
 
 ### Giấy phép
 
