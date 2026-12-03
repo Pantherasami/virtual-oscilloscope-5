@@ -3,9 +3,9 @@
   const KEY = 'vo-sender';
   const ID = /^[\w-]{22}$/;
   let p = null;
-  const m = /^#p=([\w-]{22})\.([\w-]{22})$/.exec(location.hash);
+  const m = /^#p=([\w-]{22})\.([\w-]{22})(?:&t=(light|dark|fumo))?$/.exec(location.hash);
   if (m) {
-    p = { room: m[1], key: m[2] };
+    p = { room: m[1], key: m[2], t: m[3] || '' };
     try { sessionStorage.setItem(KEY, JSON.stringify(p)); } catch { /* bỏ qua */ }
     history.replaceState(null, '', location.pathname + location.search);   // xoá khoá khỏi thanh địa chỉ
   } else {
@@ -34,6 +34,8 @@
     $('snBtn').textContent = t(running ? 'snStop' : 'snStart');
     $('snExit').textContent = t('snExit');
   };
+  const applyTheme = th => { if (['light', 'dark', 'fumo'].includes(th)) document.documentElement.dataset.theme = th; };   // không ghi đè giao diện riêng của điện thoại
+  applyTheme(p.t);
   $('senderView').hidden = false;
   document.documentElement.classList.add('sender-mode');
   label();
@@ -45,6 +47,7 @@
     ws.onmessage = e => {
       if (typeof e.data !== 'string') return;
       let msg; try { msg = JSON.parse(e.data); } catch { return; }
+      if (msg.type === 'theme') { applyTheme(msg.theme); return; }
       if (msg.type === 'ok') { ready = true; tries = 0; ws.send(JSON.stringify({ type: 'hello', sr: ctx.sampleRate, fx })); }
     };
     ws.onclose = e => {

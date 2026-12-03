@@ -6,6 +6,7 @@ import { DurableObject } from "cloudflare:workers";
 const ID_RE = /^[A-Za-z0-9_-]{22}$/;
 const DEFAULT_SESSION_MS = 3 * 3600 * 1000;   // phiên tối đa 3 giờ
 const MAX_VIEWERS = 4;
+const THEMES = ["light", "dark", "fumo"];
 
 const sha = async s =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))]
@@ -63,13 +64,24 @@ export class Room extends DurableObject {
       ws.serializeAttachment({ role: "sender" });
       for (const o of old) { try { o.close(1000, "replaced"); } catch {} }   // điện thoại mới thay cái cũ
       ws.send('{"type":"ok"}');
+      const theme = await this.ctx.storage.get("theme");   // giao diện hiện tại của máy tính
+      if (theme) ws.send(theme);
     } else ws.close(4400, "auth");
   }
 
   async webSocketMessage(ws, msg) {
     const role = ws.deserializeAttachment()?.role;
     if (!role) return this.#auth(ws, msg);
-    if (role !== "sender") return;
+    if (role === "viewer") {   // máy tính báo giao diện (sáng/tối/FUMO) để điện thoại đổi theo
+      if (typeof msg !== "string") return;
+      let m; try { m = JSON.parse(msg); } catch { return; }
+      if (m.type === "theme" && THEMES.includes(m.theme)) {
+        const t = JSON.stringify({ type: "theme", theme: m.theme });
+        await this.ctx.storage.put("theme", t);
+        for (const s of this.#peers("sender")) { try { s.send(t); } catch {} }
+      }
+      return;
+    }
     if (typeof msg === "string") {
       let m; try { m = JSON.parse(msg); } catch { return; }
       if (m.type !== "hello" || !(m.sr >= 8000 && m.sr <= 96000)) return;

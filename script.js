@@ -1389,10 +1389,12 @@ function setTheme(name) {
   $('theme').value = name;
   try { localStorage.setItem('theme', name); } catch (e) { /* bỏ qua */ }
   readTheme();
+  Remote.theme(document.documentElement.dataset.theme);   // điện thoại đổi theo
+  if (!$('phoneRow').hidden && !$('phQr').hidden) drawQr();
   refresh();
 }
 
-if (darkMQ) darkMQ.addEventListener('change', () => { if ($('theme').value === 'system') setTheme('system'); });
+if (darkMQ) darkMQ.addEventListener('change', () => { if ($('theme').value === 'system' && !document.documentElement.classList.contains('sender-mode')) setTheme('system'); });
 
 function applyLang() {
   document.documentElement.lang = lang;

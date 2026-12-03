@@ -25,7 +25,7 @@ const Remote = (() => {
     registerProcessor('rx', RX);`;
   const SESSION_MS = 3 * 3600 * 1000;
   const rnd = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  let bad = true, badT = 0, glitches = 0, clipT = 0;
+  let bad = true, badT = 0, glitches = 0, clipT = 0, authed = false, lastTheme = '';
   let ws = null, node = null, info = null, S = null, wanted = false, status = () => {}, attachedSr = 0;
 
   function session() {
@@ -37,7 +37,8 @@ const Remote = (() => {
     return S;
   }
   // Khoá nằm sau dấu # nên không bị gửi tới server/nhật ký; điện thoại đọc rồi xoá khỏi thanh địa chỉ
-  const link = () => `${location.origin}/#p=${session().room}.${session().sk}`;
+  const link = () => `${location.origin}/#p=${session().room}.${session().sk}${lastTheme ? '&t=' + lastTheme : ''}`;
+  function sendTheme() { if (ws && authed && ws.readyState === 1 && lastTheme) ws.send(JSON.stringify({ type: 'theme', theme: lastTheme })); }
 
   function connect() {
     const s = session();
@@ -47,7 +48,7 @@ const Remote = (() => {
     ws.onmessage = e => {
       if (typeof e.data === 'string') {
         let m; try { m = JSON.parse(e.data); } catch { return; }
-        if (m.type === 'ok') { if (!info) status('wait'); }
+        if (m.type === 'ok') { authed = true; sendTheme(); if (!info) status('wait'); }
         else if (m.type === 'hello') {
           const changed = attachedSr && m.sr !== attachedSr;
           info = { sr: m.sr, fx: m.fx === true };
@@ -63,7 +64,7 @@ const Remote = (() => {
     };
     ws.onerror = () => status('err');
     ws.onclose = e => {
-      ws = null;
+      ws = null; authed = false;
       if (e.code === 4408 || e.code === 4401) { renew(); status('exp'); return; }   // hết hạn / sai khoá: tạo phiên mới
       if (e.code === 4429) { status('err'); return; }
       if (wanted) setTimeout(() => { if (wanted && !ws) connect(); }, 2000);
@@ -74,6 +75,7 @@ const Remote = (() => {
     S = null; info = null;
     try { sessionStorage.removeItem('vo-pair'); } catch { /* bỏ qua */ }
     if (ws) { ws.onclose = null; ws.close(); ws = null; }
+    authed = false;
     session();
     if (wanted) { status('wait'); connect(); }
   }
@@ -82,6 +84,7 @@ const Remote = (() => {
     get ready() { return Boolean(info); },
     get sr() { return info ? info.sr : 0; },
     link, renew,
+    theme(name) { if (!['light', 'dark', 'fumo'].includes(name) || name === lastTheme) return; lastTheme = name; sendTheme(); },
     get fx() { return Boolean(info && info.fx); },
     // Chất lượng luồng: bad = đang hụt/tràn đệm (hoặc vừa xong, chờ dữ liệu lỗi trôi khỏi cửa sổ đo)
     quality(holdMs) {

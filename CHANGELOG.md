@@ -7,7 +7,7 @@ Bản đầu tiên có **phần máy chủ** (micro điện thoại), nên cách
 ### Thêm / Added
 - **Micro điện thoại** (nguồn âm mới). Máy tính hiện mã QR; điện thoại quét, bấm *Bắt đầu gửi*; mẫu 16 bit thô đi qua Cloudflare Worker + Durable Object tới máy tính, vào cùng bộ đo và đồ thị như các nguồn khác. Chế độ gửi nằm ngay trong trang chính (mở liên kết có `#p=…`), không có trang riêng.
   - Bảo mật: khoá ngẫu nhiên 128 bit nằm sau dấu `#` (không tới máy chủ, bị xoá khỏi thanh địa chỉ), **hai khoá riêng** (điện thoại chỉ gửi, máy tính mới nghe), máy chủ chỉ lưu SHA-256, khoá gửi qua tin nhắn đầu tiên, kiểm tra Origin, giới hạn gói 64 KB, tối đa 4 máy xem, phiên tự hết hạn sau 3 giờ rồi tạo mã mới. Nút *Sao chép liên kết* và *Tạo mã mới*.
-  - Tiện: điện thoại tự nối lại khi mạng chập chờn, xin giữ màn hình sáng, máy mới thay máy cũ.
+  - Tiện: điện thoại tự nối lại khi mạng chập chờn, xin giữ màn hình sáng, máy mới thay máy cũ, và **màn hình gửi đổi theo giao diện của máy tính** (sáng/tối/FUMO; lúc quét QR và khi đổi giao diện trong lúc đang gửi), không ghi đè giao diện riêng của điện thoại.
 - **Bảo vệ độ chính xác** cho micro điện thoại: bộ đệm báo hụt/tràn nên số đo tạm ẩn khi luồng gián đoạn; kiểm tra cấu hình micro thật (khử ồn/AGC có còn bật không) cho cả micro điện thoại và micro máy; cảnh báo cắt đỉnh (clipping); ép 1 kênh.
 - **Chọn ms/ô tự động** (nút dưới ô Thang ms/ô, chọn thang để thấy khoảng 2,5 chu kỳ) và thêm hai thang **0,2** và **0,5 ms/ô** cho âm cao.
 - **Nút toàn màn hình** cho đồ thị (ẩn nếu trình duyệt không hỗ trợ).
