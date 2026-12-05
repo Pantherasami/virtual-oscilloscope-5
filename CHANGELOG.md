@@ -1,5 +1,39 @@
 # Changelog
 
+## v4.0.0
+
+### Thêm / Added
+- **Báo cáo kết quả đo** (tab Kiểm định): mỗi lần *Đo chính xác cao* được thêm vào báo cáo; trung bình, loại A (s/√n), loại B (nguồn chuẩn và hiệu chuẩn, hoặc giả định 30 ppm khi chưa hiệu chuẩn), U = 2·uc. Xuất CSV (UTF-8 có BOM), sao chép. Báo cáo tự xoá khi đổi thiết bị hoặc tần số lấy mẫu.
+- **Họa âm / THD** và **Lưu bản ghi WAV** (float 32 bit, 1 kênh, có chunk `fact`) từ bản ghi gần nhất.
+- **Ổn định tần số**: ghi 30/60/120 s theo luồng (không giữ cả bản ghi), khớp từng đoạn 0,5 s, vẽ độ lệch ppm và độ lệch Allan (chỉ điểm có ≥ 4 nhóm), độ trôi ppm/phút.
+- **Hai âm / phách**: khớp đồng thời âm chuẩn và âm cần đo, f = f_chuẩn · f₂/f₁, kèm hiệu tần và chu kỳ phách.
+- **Tốc độ âm bằng tiếng vang**: v = 2d/Δt, so với lý thuyết theo nhiệt độ, cảnh báo khi tương quan thấp.
+- Tệp mới `tools.js` (phần giao diện); `script.js` chỉ thêm 2 điểm nối (`hpLast`, `hpAfterRun`). Mục hướng dẫn, README (VI/EN) cập nhật.
+
+### Kiểm thử / Tests
+- `tests/node/toolsglue.js`: DOM giả + nguồn âm tổng hợp cho báo cáo, CSV, THD, WAV (kiểm tra từng trường tiêu đề), ổn định (trôi 2 ppm/phút → đo ra 2,00), hai âm (đồng hồ lệch +23,4 ppm → sai số < 5×10⁻⁷), tiếng vang (342,0 m/s), huỷ khi micro điện thoại gián đoạn. Các test cũ (`ptest`, `ptest2`, `hpglue`) vẫn đạt.
+- **Chưa thử trên trình duyệt và thiết bị thật**; bộ Playwright trong `tests/e2e` viết sẵn nhưng chưa chạy.
+
+## v3.1.0
+
+### Thêm / Added
+- **Đo chính xác cao** (tab Kiểm định). Ghi liên tục 1–8 giây từ nguồn đang chạy (qua `AnalyserNode`, nên dùng được cho micro, micro điện thoại, file và âm mẫu), khớp đường sin 4 tham số (kiểu IEEE 1057, thu hẹp cửa sổ dần để hội tụ chắc) và cho `f ± u` (1σ). `u` lấy giá trị lớn hơn giữa cận Cramér–Rao (nhiễu trắng) và độ phân tán thực nghiệm giữa 4 đoạn. Cảnh báo tần số trôi, cắt đỉnh, SNR thấp; với micro điện thoại, huỷ phép đo nếu luồng bị gián đoạn.
+- **Hiệu chuẩn đồng hồ lấy mẫu** bằng nguồn chuẩn: hệ số `k = f_chuẩn / f_đo` lưu theo thiết bị (máy tính / điện thoại) và tần số lấy mẫu, độ không đảm bảo của nguồn chuẩn (ppm) được cộng vào kết quả. Từ chối hiệu chuẩn nếu số đo lệch chuẩn quá 0,1 % (thường do nhập sai tần số chuẩn).
+- Ô *Tần số chuẩn* chấp nhận số thập phân tuỳ ý (`step="any"`). Mục hướng dẫn và README (VI/EN) cập nhật.
+
+### Đã kiểm tra bằng mô phỏng / Verified by simulation (48 kHz, 60 lần mỗi trường hợp)
+| Trường hợp | Sai số tương đối (rms) | *u* báo ra (trung bình) |
+|---|---|---|
+| 440 Hz, 2 s, SNR 40 dB | 1,9×10⁻⁸ | 2,0×10⁻⁸ |
+| 440 Hz, 1 s, SNR 40 dB | 4,9×10⁻⁸ | 5,8×10⁻⁸ |
+| 440 Hz, 4 s, SNR 40 dB | 7,6×10⁻⁹ | 7,1×10⁻⁹ |
+| 440 Hz, 2 s, SNR 25 dB | 1,0×10⁻⁷ | 1,2×10⁻⁷ |
+| 1000 Hz, 2 s, SNR 40 dB, hài bậc 3 = 2 % | 9,5×10⁻⁹ | 1,4×10⁻⁸ |
+| 100 Hz, 2 s, SNR 40 dB | 9,6×10⁻⁸ | 8,8×10⁻⁸ |
+- Đồng hồ lấy mẫu giả lập lệch +23,4 ppm: sai số 2,3×10⁻⁵ khi chưa hiệu chuẩn, 1,2×10⁻⁸ sau khi hiệu chuẩn bằng chuẩn 0,1 ppm (giới hạn bởi chuẩn). Tần số trôi 0,5 Hz trong 2 s được phát hiện.
+- Đây là **sai số ngẫu nhiên của bộ ước lượng**; sai số tuyệt đối vẫn bị đồng hồ lấy mẫu thật của thiết bị chi phối (xem README).
+- Phần ghép giao diện (ghi, tiến độ, hiệu chuẩn, xoá, các nhánh lỗi) chạy đúng trên môi trường Web Audio giả lập bằng Node. **Chưa thử trên trình duyệt và thiết bị thật.**
+
 ## v3.0.0
 
 Bản đầu tiên có **phần máy chủ** (micro điện thoại), nên cách triển khai thay đổi: dùng `npx wrangler deploy` thay vì chỉ thả file tĩnh (máy chủ tĩnh vẫn chạy mọi thứ trừ micro điện thoại). Không bỏ tính năng nào.
@@ -19,7 +53,7 @@ Bản đầu tiên có **phần máy chủ** (micro điện thoại), nên cách
 ### Đã kiểm tra / Verified
 - Máy chủ trung chuyển chạy thật bằng `wrangler dev`: xác thực (sai khoá, dùng khoá nhận để gửi, gửi trước khi xác thực, gửi trước khi máy tính nhận phòng), chuyển tiếp, thay máy gửi, báo ngắt, hết hạn phiên, `src/` và `wrangler.jsonc` không bị phục vụ công khai.
 - Logic bộ đệm (đủ dữ liệu, hụt, nạp lại, tràn, đặt lại) và hàm chọn ms/ô được kiểm thử bằng Node.
-- **Chưa chạy lại bộ kiểm thử Chromium (Playwright) của v2.3.0 và chưa thử giao diện mới (QR, chế độ gửi, toàn màn hình, PWA) trên trình duyệt thật.** Chưa thử trên iPhone/Safari, Firefox, máy gập thật.
+- **Đã thử trên iPhone/Safari: chạy bình thường** (kiểm tra thủ công). Chưa chạy lại bộ kiểm thử Chromium (Playwright) của v2.3.0; bố cục máy gập đã kiểm tra bằng giả lập Chrome DevTools; chưa thử trên Firefox và máy gập thật.
 
 ## v2.3.0
 

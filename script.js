@@ -1,5 +1,5 @@
 /*
-Dao động ký ảo (Virtual Oscilloscope) v3.0.0
+Dao động ký ảo (Virtual Oscilloscope) v4.0.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -410,6 +410,30 @@ const I18N = {
   bAutoScale: ['Chọn ms/ô tự động', 'Auto-set ms/div'],
   eAutoNo: ['Chưa có tần số để chọn thang. Hãy thu tín hiệu đủ rõ rồi bấm lại.', 'No frequency yet to pick a scale from. Record a clear signal, then try again.'],
   tFs: ['Toàn màn hình', 'Fullscreen'],
+  // v3.1.0: đo chính xác cao
+  pHp: ['Đo chính xác cao (khớp đường sin)', 'High-precision measurement (sine fit)'],
+  hintHp: ['Ghi liên tục 1–8 giây từ nguồn đang chạy rồi khớp đường sin để tìm tần số kèm độ không đảm bảo (1σ). Độ lặp lại có thể đạt cỡ 10⁻⁸ với âm sạch, nhưng sai số tuyệt đối còn phụ thuộc đồng hồ lấy mẫu của thiết bị (thường vài chục ppm). Nhập tần số của nguồn chuẩn vào ô "Tần số chuẩn" phía trên rồi bấm "Hiệu chuẩn đồng hồ" để bù; sau đó độ chính xác không thể tốt hơn chính nguồn chuẩn.', 'Records 1–8 s continuously from the running source and fits a sine to get the frequency with its uncertainty (1σ). Repeatability can reach about 10⁻⁸ for a clean tone, but absolute accuracy also depends on the device sampling clock (typically tens of ppm). Enter your standard source frequency in "Reference frequency" above and press "Calibrate clock" to correct it; afterwards the accuracy cannot be better than the standard itself.'],
+  fHpDur: ['Thời gian ghi', 'Recording time'],
+  fHpRefU: ['Độ không đảm bảo của nguồn chuẩn (ppm)', 'Reference uncertainty (ppm)'],
+  bHpRun: ['Đo chính xác cao', 'Measure (high precision)'],
+  bHpCal: ['Hiệu chuẩn đồng hồ', 'Calibrate clock'],
+  bHpClr: ['Xoá hiệu chuẩn', 'Clear calibration'],
+  hpRec: ['Đang ghi… {p}%', 'Recording… {p}%'],
+  hpNoRun: ['Hãy bấm Thu để nguồn âm chạy trước khi đo.', 'Start the audio source first (Record), then measure.'],
+  hpNoRef: ['Hãy nhập "Tần số chuẩn" (Hz) của nguồn chuẩn trước khi hiệu chuẩn.', 'Enter the reference frequency (Hz) of your standard source before calibrating.'],
+  hpWeak: ['Tín hiệu quá nhỏ hoặc không có âm đơn rõ ràng. Hãy đưa nguồn lại gần hơn và dùng một âm sin thuần.', 'The signal is too weak or has no clear single tone. Move the source closer and use a pure sine tone.'],
+  hpStopped: ['Nguồn âm đã dừng trong lúc ghi.', 'The source stopped during recording.'],
+  hpErr: ['Không đo được: {m}', 'Could not measure: {m}'],
+  hpRaw: ['Chưa hiệu chuẩn:  f = {v}  (±{r}, 1σ)', 'Uncalibrated:  f = {v}  (±{r}, 1σ)'],
+  hpCalLine: ['Đã hiệu chuẩn:  f = {v}  (±{r})  [k = {k}, chuẩn {ref} Hz]', 'Calibrated:  f = {v}  (±{r})  [k = {k}, reference {ref} Hz]'],
+  hpInfo: ['Biên độ {a} · SNR {s} dB · {n} mẫu ({sec} s)', 'Amplitude {a} · SNR {s} dB · {n} samples ({sec} s)'],
+  hpCalSaved: ['Đã lưu hiệu chuẩn: k = {k} (độ không đảm bảo của phép hiệu chuẩn ±{r}). Chỉ đúng cho đúng thiết bị này ở tần số lấy mẫu {sr} Hz và trôi dần theo nhiệt độ, nên hãy làm lại trước mỗi buổi đo.', 'Calibration saved: k = {k} (calibration uncertainty ±{r}). Valid only for this device at {sr} Hz sampling and drifts with temperature, so redo it before each session.'],
+  hpCalBad: ['Số đo {f} Hz lệch quá 0,1% so với chuẩn {r} Hz. Hãy kiểm tra tần số chuẩn đã nhập và nguồn đang đo.', 'The measured {f} Hz differs from the {r} Hz reference by more than 0.1%. Check the reference you entered and the source being measured.'],
+  hpCleared: ['Đã xoá hiệu chuẩn.', 'Calibration cleared.'],
+  wNoCal: ['Chưa hiệu chuẩn: sai số tuyệt đối chủ yếu do đồng hồ lấy mẫu của thiết bị (thường vài chục ppm). Dùng nguồn chuẩn và "Hiệu chuẩn đồng hồ" để bù.', 'Not calibrated: absolute error is mainly the device sampling clock (typically tens of ppm). Use a standard source and "Calibrate clock" to correct it.'],
+  wDrift: ['Tần số của nguồn trôi trong lúc ghi (các đoạn lệch nhau nhiều hơn mức nhiễu); kết quả chỉ là giá trị trung bình.', 'The source frequency drifted during recording (segments differ more than noise explains); the result is only an average.'],
+  wSnr: ['SNR thấp (dưới 20 dB): độ không đảm bảo lớn hơn. Dùng âm sạch hơn hoặc ghi lâu hơn.', 'Low SNR (below 20 dB): larger uncertainty. Use a cleaner tone or record longer.'],
+  wCalSr: ['Hiệu chuẩn đã lưu ứng với tần số lấy mẫu {a} Hz, khác {b} Hz hiện tại nên không được áp dụng.', 'The saved calibration is for {a} Hz sampling, which differs from the current {b} Hz, so it is not applied.'],
   helpTitle: ['Hướng dẫn sử dụng', 'User guide'],
   helpBody: [`<h3>Bắt đầu nhanh</h3>
 <ol>
@@ -440,6 +464,12 @@ const I18N = {
 <li>Đặt điện thoại gần nguồn âm và giữ màn hình sáng. Nếu hiện cảnh báo gián đoạn, cắt đỉnh hoặc "vẫn bật xử lý", hãy làm theo gợi ý rồi đo lại.</li>
 <li><b>Chọn ms/ô tự động</b> đặt thang để thấy khoảng 2–3 chu kỳ. Nút ở góc đồ thị bật <b>toàn màn hình</b> (có thể không có trên iPhone).</li>
 <li>Có thể <b>cài trang như ứng dụng</b> (menu trình duyệt → Cài đặt ứng dụng / Thêm vào màn hình chính). Khi mất mạng, phần đo bằng micro của máy và âm mẫu vẫn chạy; micro điện thoại thì cần mạng.</li>
+</ul>
+<h3>Đo chính xác cao</h3>
+<ul>
+<li>Trong tab Kiểm định, mục <b>Đo chính xác cao</b> ghi liên tục 1–8 giây rồi khớp đường sin, cho tần số kèm độ không đảm bảo (1σ). Dùng âm sin thuần, đủ lớn nhưng không bị cắt đỉnh.</li>
+<li>Sai số tuyệt đối còn bị đồng hồ lấy mẫu của thiết bị chi phối (thường vài chục ppm). Để bù: nhập <b>Tần số chuẩn</b> của một nguồn chuẩn, bấm <b>Hiệu chuẩn đồng hồ</b>, rồi đo như thường. Độ chính xác sau đó không tốt hơn chính nguồn chuẩn; hãy hiệu chuẩn lại trước mỗi buổi đo.</li>
+<li>Cùng mục này: mỗi lần đo được thêm vào <b>báo cáo</b> (trung bình, loại A + loại B, U với k = 2; xuất CSV hoặc sao chép), có nút <b>Họa âm / THD</b> và <b>Lưu bản ghi WAV</b>. Các mục <b>Ổn định tần số</b>, <b>Hai âm / phách</b> (đo theo tỉ số, triệt tiêu sai số đồng hồ lấy mẫu) và <b>Tốc độ âm</b> (tiếng vang) nằm ngay bên dưới.</li>
 </ul>`, `<h3>Quick start</h3>
 <ol>
 <li>In the <b>Test · Sound source</b> box, pick a source: <b>Microphone</b>, <b>Audio file</b> or a test sound. The microphone needs the page to run over HTTPS (or localhost) and your permission in the browser.</li>
@@ -469,6 +499,12 @@ const I18N = {
 <li>Keep the phone close to the sound source with the screen on. If a warning about interruptions, clipping or "still applies processing" appears, follow its hint and measure again.</li>
 <li><b>Auto-set ms/div</b> picks a scale that shows about 2–3 periods. The button in the corner of the graph switches to <b>fullscreen</b> (it may be missing on iPhone).</li>
 <li>You can <b>install the page as an app</b> (browser menu → Install app / Add to Home screen). Offline, measuring with the device's own microphone and the test sounds still works; the phone microphone needs a connection.</li>
+</ul>
+<h3>High-precision measurement</h3>
+<ul>
+<li>In the Check tab, <b>High-precision measurement</b> records 1–8 s continuously and fits a sine, giving the frequency with its uncertainty (1σ). Use a pure sine tone that is loud enough but not clipped.</li>
+<li>Absolute error is still dominated by the device sampling clock (typically tens of ppm). To correct it: enter the <b>Reference frequency</b> of a standard source, press <b>Calibrate clock</b>, then measure as usual. The accuracy afterwards cannot be better than the standard itself; recalibrate before each session.</li>
+<li>Same section: every run is added to a <b>report</b> (mean, type A + type B, U with k = 2; export CSV or copy), with <b>Harmonics / THD</b> and <b>Save recording (WAV)</b> buttons. <b>Frequency stability</b>, <b>Two tones / beats</b> (ratio measurement cancels the sampling-clock error) and <b>Speed of sound</b> (echo) sit right below.</li>
 </ul>`],
   pTrig: ['Trigger', 'Trigger'],
   fTrigMode: ['Chế độ trigger', 'Trigger mode'],
@@ -512,8 +548,8 @@ const I18N = {
   lpStopped: ['Đã dừng ở {g}/{n} lần đo.', 'Stopped at {g}/{n}.'],
   thClar: ['Độ rõ (%)', 'Clarity (%)'],
   ftLic: [
-    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v3.0.0',
-    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v3.0.0'
+    'Copyright (C) 2026 Pantherasami<br>Phần mềm tự do, phát hành theo <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, không kèm bảo đảm nào · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Mã nguồn</a> · v4.0.0',
+    'Copyright (C) 2026 Pantherasami<br>Free software released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3.0</a>, with no warranty · <a href="https://github.com/Pantherasami/virtual-oscilloscope-5" target="_blank" rel="noopener">Source code</a> · v4.0.0'
   ]
 };
 
@@ -1905,6 +1941,119 @@ setSpeaker();
 setTheme(savedTheme);
 setLang(savedLang);   // dựng danh sách cao độ trước…
 syncSourceUI();       // …rồi mới đồng bộ ô tần số chuẩn (tránh đọc danh sách rỗng)
+
+// ===== Đo chính xác cao (precision.js) =====
+const HP_CAP = `class Cap2 extends AudioWorkletProcessor {
+  constructor() { super(); this.b = new Float32Array(2048); this.n = 0; }
+  process(inputs) {
+    const x = inputs[0][0]; if (!x) return true;
+    for (let k = 0; k < x.length; k++) { this.b[this.n++] = x[k]; if (this.n === 2048) { this.port.postMessage(this.b); this.b = new Float32Array(2048); this.n = 0; } }
+    return true;
+  } }
+  registerProcessor('cap2', Cap2);`;
+const clockKey = () => (runKind === 'phone' ? 'phone' : 'local');
+function readClocks() { try { return JSON.parse(localStorage.getItem('vo-clock')) || {}; } catch (e) { return {}; } }
+function writeClocks(o) { try { localStorage.setItem('vo-clock', JSON.stringify(o)); } catch (e) { /* bỏ qua */ } }
+
+// Ghi liên tục `seconds` giây từ analyser (đi qua mọi nguồn: micro, điện thoại, file, âm mẫu)
+async function hpCapture(seconds, onProgress) {
+  const ctx = audioCtx, an = analyser;
+  if (!ctx || !an) throw new Error('stopped');
+  if (!ctx._hpCap) { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([HP_CAP], { type: 'text/javascript' }))); ctx._hpCap = true; }
+  const need = Math.round(seconds * ctx.sampleRate), out = new Float32Array(need);
+  let got = 0, iv = 0;
+  const node = new AudioWorkletNode(ctx, 'cap2'), mute = ctx.createGain();
+  mute.gain.value = 0;
+  an.connect(node); node.connect(mute); mute.connect(ctx.destination);
+  const g0 = runKind === 'phone' ? Remote.quality(0).glitches : 0;
+  try {
+    await new Promise((ok, no) => {
+      iv = setInterval(() => { if (audioCtx !== ctx || ctx.state === 'closed') no(new Error('stopped')); }, 200);
+      node.port.onmessage = e => {
+        const c = e.data, n = Math.min(c.length, need - got);
+        out.set(c.subarray(0, n), got); got += n;
+        if (runKind === 'phone') { const q = Remote.quality(0); if (q.bad || q.glitches !== g0) { no(new Error('glitch')); return; } }
+        onProgress(got / need);
+        if (got >= need) ok();
+      };
+    });
+  } finally {
+    clearInterval(iv);
+    try { an.disconnect(node); node.disconnect(); mute.disconnect(); } catch (e) { /* đã ngắt */ }
+  }
+  return out;
+}
+
+async function hpMeasure() {
+  const sr = audioCtx.sampleRate;
+  const x = await hpCapture(Number($('hpDur').value) || 2, p => { $('hpProg').textContent = t('hpRec', { p: Math.round(p * 100) }); });
+  const r0 = estimateFundamental(x.subarray(x.length - 8192), sr);
+  if (!r0 || !r0.f) throw new Error('weak');
+  const m = Precision.analyze(x, sr, r0.f);
+  if (!m) throw new Error('weak');
+  globalThis.hpLast = { x, sr, m };   // bản ghi gần nhất cho THD và lưu WAV (tools.js)
+  return m;
+}
+
+function hpFmt(f, u) {
+  const d = Math.min(12, Math.max(0, 1 - Math.floor(Math.log10(u))));
+  return `${f.toFixed(d)} ± ${u.toFixed(d)} Hz`;
+}
+function hpRel(r) {
+  const ppm = r * 1e6, pct = r * 100;
+  return `${ppm < 10 ? ppm.toPrecision(2) : ppm.toFixed(0)} ppm = ${pct.toFixed(Math.max(2, 1 - Math.floor(Math.log10(pct))))} %`;
+}
+function hpLines(m) {
+  const L = [t('hpRaw', { v: hpFmt(m.f, m.u), r: hpRel(m.u / m.f) })];
+  L.push(t('hpInfo', { a: m.amp.toFixed(3), s: m.snrDb.toFixed(1), n: m.N, sec: (m.N / m.sr).toFixed(1) }));
+  if (m.drift) L.push(t('wDrift'));
+  if (m.clipped) L.push(t('qClip'));
+  if (m.snrDb < 20) L.push(t('wSnr'));
+  return L;
+}
+
+async function hpGo(mode) {   // mode: 'run' hoặc 'cal'
+  const out = $('hpOut');
+  if (!audioCtx || !analyser) { out.textContent = t('hpNoRun'); return; }
+  const fRef = mode === 'cal' ? Number($('refHz').value) : 0;
+  if (mode === 'cal' && !(fRef > 0)) { out.textContent = t('hpNoRef'); return; }
+  ['hpRun', 'hpCal', 'hpClr'].forEach(id => { $(id).disabled = true; });
+  $('hpProg').hidden = false;
+  out.textContent = '';
+  try {
+    const m = await hpMeasure();
+    const L = hpLines(m);
+    if (mode === 'run' && typeof hpAfterRun === 'function') hpAfterRun(m);   // thêm vào báo cáo (tools.js)
+    if (mode === 'cal') {
+      if (Math.abs(fRef / m.f - 1) > 1e-3) { out.textContent = t('hpCalBad', { f: m.f.toFixed(3), r: fRef }); return; }
+      const cal = Precision.calibrate(m, fRef, Number($('hpRefU').value) || 0);
+      const all = readClocks(); all[clockKey()] = cal; writeClocks(all);
+      L.push(t('hpCalSaved', { k: cal.k.toFixed(9), r: hpRel(cal.uRel), sr: m.sr }));
+    } else {
+      const cal = readClocks()[clockKey()];
+      if (cal && cal.sr === m.sr) {
+        const c = Precision.apply(m, cal);
+        L.splice(1, 0, t('hpCalLine', { v: hpFmt(c.f, c.u), r: hpRel(c.uRel), k: cal.k.toFixed(9), ref: cal.fRef }));
+      } else {
+        L.push(cal ? t('wCalSr', { a: cal.sr, b: m.sr }) : t('wNoCal'));
+      }
+    }
+    out.textContent = L.join('\n');
+  } catch (e) {
+    out.textContent = e.message === 'weak' ? t('hpWeak') : e.message === 'stopped' ? t('hpStopped') : e.message === 'glitch' ? t('qGlitch') : t('hpErr', { m: e.message });
+  } finally {
+    ['hpRun', 'hpCal', 'hpClr'].forEach(id => { $(id).disabled = false; });
+    $('hpProg').hidden = true;
+  }
+}
+$('hpRun').addEventListener('click', () => hpGo('run'));
+$('hpCal').addEventListener('click', () => hpGo('cal'));
+$('hpClr').addEventListener('click', () => {
+  const all = readClocks();
+  if (audioCtx) delete all[clockKey()]; else { delete all.local; delete all.phone; }
+  writeClocks(all);
+  $('hpOut').textContent = t('hpCleared');
+});
 
 // PWA: đăng ký service worker (chỉ trên https hoặc localhost) để dùng được khi mất mạng
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

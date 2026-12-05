@@ -1,7 +1,7 @@
 // Service worker: chạy offline cho phần đo bằng micro/âm mẫu. Ưu tiên mạng (luôn lấy bản mới), mất mạng hoặc mạng quá chậm thì dùng bản đã lưu.
 // Không đụng tới WebSocket /ws (micro điện thoại) và mọi yêu cầu không phải GET cùng nguồn.
-const VERSION = 'vo-v3.0.0';
-const SHELL = ['./', 'style.css', 'script.js', 'remote.js', 'sender.js', 'qrcode.js', 'manifest.webmanifest',
+const VERSION = 'vo-v4.0.0';
+const SHELL = ['./', 'style.css', 'script.js', 'precision.js', 'tools.js', 'remote.js', 'sender.js', 'qrcode.js', 'manifest.webmanifest',
   'assets/record.png', 'assets/pause.png', 'assets/fumo-small.png', 'assets/fumo.wav', 'assets/icon-192.png', 'assets/icon-512.png'];
 const TIMEOUT_MS = 4000;
 

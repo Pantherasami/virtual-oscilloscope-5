@@ -1,4 +1,4 @@
-# Virtual Oscilloscope / Dao động ký ảo — v3.0.0
+# Virtual Oscilloscope / Dao động ký ảo — v4.0.0
 
 **Language / Ngôn ngữ:** [English](#english) · [Tiếng Việt](#tiếng-việt)
 
@@ -65,6 +65,26 @@ Then open http://localhost:8000. Test sounds and audio files also work from `fil
 
 Latest 4096 samples → subtract the mean → NSDF for each lag τ → first peak ≥ 0.88 × the highest one (avoids harmonics) → parabolic interpolation → `f = sampleRate / τ`. If the highest peak is below 0.52 the signal counts as non-periodic and "—" is shown. Range: about 40–2500 Hz.
 
+### High-precision measurement (v3.1.0)
+
+*Check* tab → **High-precision measurement**. It records 1–8 s continuously from the running source (microphone, phone microphone, file or test sound), fits a sine by 4-parameter least squares and reports `f ± u` (1σ) with the relative uncertainty in ppm and in %.
+
+| What | How good | Where it comes from |
+|---|---|---|
+| Repeatability (random error) | about 2×10⁻⁸ (0.000002 %) for a clean tone, 2 s, SNR 40 dB; about 5×10⁻⁸ for 1 s | simulations: 60 runs per case, reported *u* matched the observed scatter |
+| Absolute accuracy, **uncalibrated** | typically 10⁻⁵ (tens of ppm) | the device sampling clock, which no algorithm can know |
+| Absolute accuracy, **calibrated** | about the uncertainty of your standard (0.1 ppm = 0.00001 %) | enter the standard's frequency under *Reference frequency*, press **Calibrate clock** |
+
+Limits you should know: reaching 0.00001 % (1×10⁻⁷) in absolute terms needs a standard that good (for example a laboratory generator with an oven-controlled or GPS-disciplined clock). A phone tone app or a tuning fork is not good enough, and the result can never be better than the standard. The calibration is valid only for the same device and sampling rate (for the phone microphone it is the phone's clock) and drifts with temperature, so redo it before each session. A drifting source (voice, instruments) is detected and flagged; clipping and low SNR are flagged too.
+
+### Precision tools (v4.0.0)
+All in the *Check* tab, under *High-precision measurement*:
+- **Report:** every run is added to a table; mean, type A (s/√n) and type B (reference + calibration, or an assumed 30 ppm for the sampling clock if not calibrated) are combined as in the GUM, U = 2·uc (k = 2). Export CSV or copy.
+- **Harmonics / THD** and **Save recording (WAV)** use the most recent recording (32-bit float mono, exact samples).
+- **Frequency stability:** records 30–120 s, fits 0.5 s segments, plots deviation (ppm) over time and the overlapping-group Allan deviation, and prints the drift in ppm/min.
+- **Two tones / beats:** the standard and unknown tones are fitted together in one recording; f = f_ref · f₂/f₁, so the sampling-clock error cancels. Enter the TRUE frequency of the standard in *Reference frequency*. The tones must be more than about 3/T apart.
+- **Speed of sound (echo):** clap in front of a wall; v = 2d/Δt from the normalised cross-correlation delay. Accuracy is dominated by how well d is measured.
+
 ### Phone microphone, offline use and deployment
 
 - **Phone microphone (new in v3.0.0).** Choose *Phone microphone*, scan the QR code with the phone, tap *Start sending*. The phone streams raw 16-bit samples to the computer through a small Cloudflare Worker + Durable Object relay; nothing is stored. The phone's sending screen follows the computer's theme. The pairing link carries a 128-bit random key after the `#` (never sent to the server), the phone key can only send (not listen), the server keeps only hashes, and a session expires after 3 hours. The graph is hidden while the stream is interrupted, and the app warns about clipping or about microphones that still apply noise suppression / auto gain.
@@ -75,7 +95,7 @@ Latest 4096 samples → subtract the mean → NSDF for each lag τ → first pea
 ### Known limitations
 
 - Quiet or non-periodic sounds (noise, several notes at once) give no frequency.
-- Phone microphone: amplitude is relative (not volts or dB SPL) and differs between devices; frequency is limited mainly by the phone's sample clock. Not yet tested on iPhone/Safari or on real foldables.
+- Phone microphone: amplitude is relative (not volts or dB SPL) and differs between devices; frequency is limited mainly by the phone's sample clock. Tested on iPhone/Safari (runs normally); foldable layouts were checked in Chrome DevTools emulation, not yet on physical foldables.
 - Range about 40–2500 Hz. Quality depends on the microphone; OS-level noise suppression can distort the wave.
 - Verified by simulation (error ≤ 0.6 % at 200–1000 Hz) and by scripted UI tests; please also test with real sources on your own devices.
 - **Single** freezes up to one screen width (≤ 10 × ms/div) after the event, because it keeps the samples that come after the trigger point to draw a full frame. The trigger level is in the relative `u` unit, so with a very quiet microphone you must set a small level.
@@ -90,6 +110,8 @@ style.css    styling (including the EN/VI icon masks)
 script.js    DSP, sample sounds, i18n, drawing, state and DOM
 assets/      record.png, pause.png, fumo-small.png, fumo.wav, icon-192.png, icon-512.png
 CHANGELOG.md bugs found and fixed in each version
+precision.js  high-precision measurement (sine fit, uncertainty, clock calibration)
+tools.js      report, THD, WAV, stability, two-tone and echo panels (UI glue)
 src/worker.js  Cloudflare Worker + Durable Object (phone microphone relay)
 wrangler.jsonc, .assetsignore  Cloudflare deployment settings
 remote.js, sender.js, qrcode.js  phone microphone (computer side, phone side, QR code library)
@@ -107,6 +129,8 @@ sw.js, manifest.webmanifest  offline use / installable app
 | v2.2.0 | Two-tab drawer (Settings / Verify), three big readings with the rest under "Measurement details", step-by-step verification with a Pass / Not yet result card and a status chip, compact detail table |
 | v2.3.0 | Theme/language back in the top bar, Sound source and Scale back beside the scope, ☰ Tools drawer (Trigger & cursors / Verify), in-app user guide |
 | v3.0.0 | Phone microphone over a Cloudflare Worker + Durable Object relay (QR pairing, hashed keys, 3 h sessions, interruption/clipping/processing warnings), auto-set ms/div, fullscreen graph, remembered settings, optional follow-system theme, PWA (offline, installable) |
+| v3.1.0 | High-precision measurement: sine fit with uncertainty (f ± u), clock calibration against a standard source, drift / clipping / low-SNR warnings |
+| v4.0.0 | Report (GUM), harmonics / THD, WAV export, frequency stability (Allan), two-tone ratio / beats, echo speed of sound; Node and Playwright tests |
 
 ### License
 
@@ -173,6 +197,26 @@ Rồi mở http://localhost:8000. Âm mẫu và file âm thanh dùng được c�
 
 4096 mẫu mới nhất → trừ giá trị trung bình → NSDF theo độ trễ τ → chọn đỉnh đầu tiên ≥ 0,88 × đỉnh cao nhất (tránh bắt nhầm họa âm) → nội suy parabol → `f = sampleRate / τ`. Nếu đỉnh cao nhất dưới 0,52 thì coi là không tuần hoàn và hiện "—". Phạm vi đo: khoảng 40–2500 Hz.
 
+### Đo chính xác cao (v3.1.0)
+
+Tab *Kiểm định* → **Đo chính xác cao**. Ghi liên tục 1–8 giây từ nguồn đang chạy (micro, micro điện thoại, file hoặc âm mẫu), khớp đường sin bằng bình phương tối thiểu 4 tham số và cho `f ± u` (1σ), kèm độ không đảm bảo tương đối theo ppm và %.
+
+| Nội dung | Mức đạt được | Từ đâu |
+|---|---|---|
+| Độ lặp lại (sai số ngẫu nhiên) | cỡ 2×10⁻⁸ (0,000002 %) với âm sạch, ghi 2 s, SNR 40 dB; cỡ 5×10⁻⁸ nếu ghi 1 s | mô phỏng: 60 lần mỗi trường hợp, *u* báo ra khớp độ phân tán quan sát được |
+| Độ chính xác tuyệt đối, **chưa hiệu chuẩn** | thường cỡ 10⁻⁵ (vài chục ppm) | do đồng hồ lấy mẫu của thiết bị, thuật toán nào cũng không biết được |
+| Độ chính xác tuyệt đối, **đã hiệu chuẩn** | cỡ độ không đảm bảo của nguồn chuẩn (0,1 ppm = 0,00001 %) | nhập tần số của nguồn chuẩn vào ô *Tần số chuẩn*, bấm **Hiệu chuẩn đồng hồ** |
+
+Giới hạn cần biết: muốn đạt 0,00001 % (1×10⁻⁷) về giá trị tuyệt đối thì nguồn chuẩn cũng phải tốt cỡ đó (ví dụ máy phát trong phòng thí nghiệm có đồng hồ OCXO hoặc đồng bộ GPS). Ứng dụng phát tần số trên điện thoại hay âm thoa chưa đủ, và kết quả không bao giờ tốt hơn nguồn chuẩn. Hiệu chuẩn chỉ đúng cho đúng thiết bị và tần số lấy mẫu đó (với micro điện thoại thì là đồng hồ của điện thoại) và trôi theo nhiệt độ, nên hãy làm lại trước mỗi buổi đo. Nguồn có tần số trôi (giọng nói, nhạc cụ) được phát hiện và cảnh báo; cắt đỉnh và SNR thấp cũng được cảnh báo.
+
+### Công cụ đo chính xác (v4.0.0)
+Đều nằm trong tab *Kiểm định*, ngay dưới *Đo chính xác cao*:
+- **Báo cáo:** mỗi lần đo được thêm vào bảng; trung bình, loại A (s/√n) và loại B (nguồn chuẩn + hiệu chuẩn, hoặc giả định đồng hồ 30 ppm nếu chưa hiệu chuẩn) được gộp theo GUM, U = 2·uc (k = 2). Xuất CSV hoặc sao chép.
+- **Họa âm / THD** và **Lưu bản ghi WAV** dùng bản ghi gần nhất (float 32 bit, 1 kênh, giữ nguyên từng mẫu).
+- **Ổn định tần số:** ghi 30–120 giây, khớp từng đoạn 0,5 s, vẽ độ lệch (ppm) theo thời gian, độ lệch Allan chồng lấn và in độ trôi ppm/phút.
+- **Hai âm / phách:** khớp đồng thời âm chuẩn và âm cần đo trong một lần ghi; f = f_chuẩn · f₂/f₁ nên sai số đồng hồ lấy mẫu triệt tiêu. Nhập tần số THẬT của âm chuẩn vào *Tần số chuẩn*. Hai âm phải cách nhau hơn khoảng 3/T.
+- **Tốc độ âm (tiếng vang):** vỗ tay trước bức tường; v = 2d/Δt từ độ trễ tương quan chéo chuẩn hoá. Độ chính xác chủ yếu do việc đo d quyết định.
+
 ### Micro điện thoại, dùng offline và triển khai
 
 - **Micro điện thoại (mới ở v3.0.0).** Chọn nguồn *Micro điện thoại*, quét mã QR bằng điện thoại, bấm *Bắt đầu gửi*. Điện thoại gửi mẫu 16 bit thô tới máy tính qua một máy chủ trung chuyển nhỏ (Cloudflare Worker + Durable Object); không lưu gì cả. Màn hình gửi trên điện thoại đổi theo giao diện của máy tính. Liên kết ghép đôi chứa khoá ngẫu nhiên 128 bit sau dấu `#` (không gửi tới máy chủ), khoá của điện thoại chỉ gửi được chứ không nghe được, máy chủ chỉ lưu bản băm, và phiên hết hạn sau 3 giờ. Đồ thị tạm ẩn số đo khi luồng bị gián đoạn, và ứng dụng cảnh báo khi tín hiệu bị cắt đỉnh hoặc micro vẫn bật khử ồn/tự chỉnh âm lượng.
@@ -183,7 +227,7 @@ Rồi mở http://localhost:8000. Âm mẫu và file âm thanh dùng được c�
 ### Hạn chế đã biết
 
 - Âm quá nhỏ hoặc không tuần hoàn (tiếng ồn, nhiều nốt cùng lúc) không cho ra tần số.
-- Micro điện thoại: biên độ là giá trị tương đối (không phải volt hay dB SPL) và khác nhau giữa các máy; sai số tần số chủ yếu do đồng hồ lấy mẫu của điện thoại. Chưa thử trên iPhone/Safari và máy gập thật.
+- Micro điện thoại: biên độ là giá trị tương đối (không phải volt hay dB SPL) và khác nhau giữa các máy; sai số tần số chủ yếu do đồng hồ lấy mẫu của điện thoại. Đã thử trên iPhone/Safari (chạy bình thường); bố cục máy gập đã kiểm tra bằng giả lập của Chrome DevTools, chưa thử trên máy gập thật.
 - Phạm vi khoảng 40–2500 Hz. Chất lượng phụ thuộc micro; khử nhiễu ở cấp hệ điều hành có thể làm méo sóng.
 - Đã kiểm tra bằng mô phỏng (sai số ≤ 0,6 % ở 200–1000 Hz) và bằng kiểm thử giao diện tự động; hãy thử thêm với nguồn thật trên thiết bị của bạn.
 - **Single** dừng hình chậm hơn sự kiện tối đa một bề rộng màn hình (≤ 10 × ms/ô), vì phải giữ các mẫu sau điểm trigger để vẽ trọn một khung. Mức trigger tính theo đơn vị tương đối `u`, nên micro rất nhỏ thì phải đặt mức nhỏ.
@@ -198,6 +242,8 @@ style.css    kiểu dáng (gồm mặt nạ ảnh EN/VI)
 script.js    DSP, âm mẫu, đa ngôn ngữ, vẽ đồ thị, trạng thái và DOM
 assets/      record.png, pause.png, fumo-small.png, fumo.wav, icon-192.png, icon-512.png
 CHANGELOG.md lỗi đã tìm và sửa ở từng phiên bản
+precision.js  đo chính xác cao (khớp đường sin, độ không đảm bảo, hiệu chuẩn đồng hồ)
+tools.js      báo cáo, THD, WAV, ổn định tần số, hai âm, tiếng vang (phần giao diện)
 src/worker.js  Cloudflare Worker + Durable Object (trung chuyển micro điện thoại)
 wrangler.jsonc, .assetsignore  cấu hình triển khai Cloudflare
 remote.js, sender.js, qrcode.js  micro điện thoại (phía máy tính, phía điện thoại, thư viện mã QR)
@@ -215,6 +261,8 @@ sw.js, manifest.webmanifest  dùng offline / cài như ứng dụng
 | v2.2.0 | Ngăn kéo 2 tab (Cài đặt / Kiểm định), 3 số đo lớn và phần còn lại trong "Chi tiết đo", kiểm định làm theo từng bước với thẻ kết quả Đạt / Chưa đạt và chip trạng thái, bảng chi tiết gọn |
 | v2.3.0 | Giao diện/ngôn ngữ trở lại thanh đầu trang, Nguồn âm và Thang đo trở lại cạnh đồ thị, ngăn kéo ☰ Công cụ đo (Trigger & con trỏ / Kiểm định), hướng dẫn sử dụng trong app |
 | v3.0.0 | Micro điện thoại qua máy chủ trung chuyển Cloudflare Worker + Durable Object (ghép đôi bằng QR, khoá băm, phiên 3 giờ, cảnh báo gián đoạn/cắt đỉnh/xử lý âm), chọn ms/ô tự động, đồ thị toàn màn hình, nhớ cài đặt, giao diện tuỳ chọn theo hệ thống, PWA (offline, cài được) |
+| v3.1.0 | Đo chính xác cao: khớp đường sin kèm độ không đảm bảo (f ± u), hiệu chuẩn đồng hồ bằng nguồn chuẩn, cảnh báo trôi tần số / cắt đỉnh / SNR thấp |
+| v4.0.0 | Báo cáo (GUM), họa âm / THD, xuất WAV, ổn định tần số (Allan), đo tỉ số hai âm / phách, tốc độ âm bằng tiếng vang; kiểm thử Node và Playwright |
 
 ### Giấy phép
 

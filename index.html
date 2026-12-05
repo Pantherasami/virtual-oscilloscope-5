@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-Dao động ký ảo (Virtual Oscilloscope) v3.0.0
+Dao động ký ảo (Virtual Oscilloscope) v4.0.0
 Copyright (C) 2026 Pantherasami
 
 This program is free software: you can redistribute it and/or modify
@@ -32,7 +32,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       <div class="brand">
         <button id="menuBtn" class="menu-btn" type="button" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="bMenu"></span></button>
         <div>
-          <div class="title-row"><h1>Virtual Oscilloscope</h1><span class="ver">v3.0.0</span></div>
+          <div class="title-row"><h1>Virtual Oscilloscope</h1><span class="ver">v4.0.0</span></div>
           <p class="subtitle" data-i18n="subtitle"></p>
         </div>
       </div>
@@ -163,7 +163,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
       </div>
       <div id="paneCheck" class="pane" role="tabpanel" aria-labelledby="tabCheck" data-tab="check" hidden>
         <p class="hint" data-i18n="hintCheck"></p>
-        <label class="field"><span data-i18n="fRef"></span><input id="refHz" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="field"><span data-i18n="fRef"></span><input id="refHz" type="number" min="0" step="any" inputmode="decimal"></label>
         <div class="btnrow">
           <button id="logRun" class="tbtn primary big" type="button"></button>
           <button id="logAdd" class="tbtn big" type="button" data-i18n="bAdd"></button>
@@ -187,6 +187,64 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <button id="logCsv" class="tbtn" type="button" data-i18n="bCsv"></button>
           </div>
         </details>
+        <details class="panel" id="hpPanel">
+          <summary data-i18n="pHp"></summary>
+          <p class="hint" data-i18n="hintHp"></p>
+          <div class="fields">
+            <label class="field"><span data-i18n="fHpDur"></span><select id="hpDur"><option value="1">1 s</option><option value="2" selected>2 s</option><option value="4">4 s</option><option value="8">8 s</option></select></label>
+            <label class="field"><span data-i18n="fHpRefU"></span><input id="hpRefU" type="number" min="0" step="any" value="10" inputmode="decimal"></label>
+          </div>
+          <div class="btnrow">
+            <button id="hpRun" class="tbtn primary big" type="button" data-i18n="bHpRun"></button>
+            <button id="hpCal" class="tbtn big" type="button" data-i18n="bHpCal"></button>
+            <button id="hpClr" class="tbtn" type="button" data-i18n="bHpClr"></button>
+          </div>
+          <p id="hpProg" class="logprog" role="status" hidden></p>
+          <div id="hpOut" class="result" aria-live="polite"></div>
+          <div class="btnrow">
+            <button id="hpThd" class="tbtn" type="button" data-i18n="bThd"></button>
+            <button id="hpWav" class="tbtn" type="button" data-i18n="bWav"></button>
+          </div>
+          <pre id="repOut" class="result mono" aria-live="polite"></pre>
+          <div class="btnrow">
+            <button id="repCsv" class="tbtn" type="button" data-i18n="bRepCsv"></button>
+            <button id="repCopy" class="tbtn" type="button" data-i18n="bRepCopy"></button>
+            <button id="repClr" class="tbtn" type="button" data-i18n="bRepClr"></button>
+          </div>
+        </details>
+        <details class="panel" id="stPanel">
+          <summary data-i18n="pSt"></summary>
+          <p class="hint" data-i18n="hintSt"></p>
+          <div class="fields">
+            <label class="field"><span data-i18n="fStDur"></span><select id="stDur"><option value="30" selected>30 s</option><option value="60">60 s</option><option value="120">120 s</option></select></label>
+          </div>
+          <div class="btnrow"><button id="stRun" class="tbtn primary big" type="button" data-i18n="bStRun"></button></div>
+          <p id="stProg" class="logprog" role="status" hidden></p>
+          <canvas id="stCv" class="stcv" hidden></canvas>
+          <div id="stOut" class="result mono" aria-live="polite"></div>
+        </details>
+        <details class="panel" id="twPanel">
+          <summary data-i18n="pTw"></summary>
+          <p class="hint" data-i18n="hintTw"></p>
+          <div class="fields">
+            <label class="field"><span data-i18n="fTwDur"></span><select id="twDur"><option value="2">2 s</option><option value="4" selected>4 s</option><option value="8">8 s</option></select></label>
+          </div>
+          <div class="btnrow"><button id="twRun" class="tbtn primary big" type="button" data-i18n="bTwRun"></button></div>
+          <p id="twProg" class="logprog" role="status" hidden></p>
+          <div id="twOut" class="result mono" aria-live="polite"></div>
+        </details>
+        <details class="panel" id="ecPanel">
+          <summary data-i18n="pEc"></summary>
+          <p class="hint" data-i18n="hintEc"></p>
+          <div class="fields">
+            <label class="field"><span data-i18n="fEcD"></span><input id="ecD" type="number" min="0" step="any" inputmode="decimal"></label>
+            <label class="field"><span data-i18n="fEcUd"></span><input id="ecUd" type="number" min="0" step="any" value="0.5" inputmode="decimal"></label>
+            <label class="field"><span data-i18n="fEcT"></span><input id="ecT" type="number" step="any" value="25" inputmode="decimal"></label>
+          </div>
+          <div class="btnrow"><button id="ecRun" class="tbtn primary big" type="button" data-i18n="bEcRun"></button></div>
+          <p id="ecProg" class="logprog" role="status" hidden></p>
+          <div id="ecOut" class="result mono" aria-live="polite"></div>
+        </details>
       </div>
     </aside>
 
@@ -207,8 +265,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <button id="snExit" class="tbtn" type="button"></button>
   </div>
   <script src="qrcode.js"></script>
+  <script src="precision.js"></script>
   <script src="remote.js"></script>
   <script src="script.js"></script>
+  <script src="tools.js"></script>
   <script src="sender.js"></script>
 </body>
 </html>
